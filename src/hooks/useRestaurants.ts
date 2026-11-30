@@ -54,6 +54,8 @@ export function useMenuCategories(restaurantId: string) {
       return data as MenuCategory[];
     },
     enabled: !!restaurantId,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
   });
 }
 
@@ -113,5 +115,7 @@ export function useMenuItems(restaurantId: string) {
       return data as unknown as MenuItem[];
     },
     enabled: !!restaurantId,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
   });
 }

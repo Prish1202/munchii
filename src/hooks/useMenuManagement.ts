@@ -49,22 +49,23 @@ export function useMyRestaurant() {
   });
 }
 
-export function useMyMenuItems() {
-  const { data: restaurant } = useMyRestaurant();
+export function useMyMenuItems(restaurantId?: string) {
+  const { data: myRestaurant } = useMyRestaurant();
+  const rId = restaurantId || myRestaurant?.id;
 
   return useQuery({
-    queryKey: ['my-menu-items', restaurant?.id],
+    queryKey: ['my-menu-items', rId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq('restaurant_id', restaurant!.id)
+        .eq('restaurant_id', rId!)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
       return data as MenuItem[];
     },
-    enabled: !!restaurant?.id,
+    enabled: !!rId,
   });
 }
 
@@ -88,8 +89,9 @@ export function useMenuCategories(restaurantId?: string) {
   });
 }
 
-export function useAddMenuItem() {
-  const { data: restaurant } = useMyRestaurant();
+export function useAddMenuItem(restaurantId?: string) {
+  const { data: myRestaurant } = useMyRestaurant();
+  const rId = restaurantId || myRestaurant?.id;
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -105,8 +107,9 @@ export function useAddMenuItem() {
       quantity_type?: string;
       quantity_options?: any;
     }) => {
+      if (!rId) throw new Error('Outlet not found');
       const { error } = await supabase.from('menu_items').insert({
-        restaurant_id: restaurant!.id,
+        restaurant_id: rId,
         name: item.name,
         price: item.price,
         description: item.description || null,
@@ -121,7 +124,8 @@ export function useAddMenuItem() {
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-menu-items'] });
+      queryClient.invalidateQueries({ queryKey: ['my-menu-items', rId] });
+      queryClient.invalidateQueries({ queryKey: ['menu-items', rId] });
       toast.success('Item added');
     },
     onError: (e: any) => toast.error('Failed to add item', { description: e?.message }),
@@ -141,6 +145,7 @@ export function useUpdateMenuItem() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-menu-items'] });
+      queryClient.invalidateQueries({ queryKey: ['menu-items'] });
       toast.success('Item updated');
     },
     onError: (e: any) => toast.error('Failed to update item', { description: e?.message }),
@@ -157,29 +162,32 @@ export function useDeleteMenuItem() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-menu-items'] });
+      queryClient.invalidateQueries({ queryKey: ['menu-items'] });
       toast.success('Item deleted');
     },
-    onError: () => toast.error('Failed to delete item'),
+    onError: (e: any) => toast.error('Failed to delete item', { description: e?.message }),
   });
 }
 
-export function useAddCategory() {
-  const { data: restaurant } = useMyRestaurant();
+export function useAddCategory(restaurantId?: string) {
+  const { data: myRestaurant } = useMyRestaurant();
+  const rId = restaurantId || myRestaurant?.id;
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (name: string) => {
+      if (!rId) throw new Error('Outlet not found');
       const { error } = await supabase.from('menu_categories').insert({
-        restaurant_id: restaurant!.id,
+        restaurant_id: rId,
         name,
       });
       if (error) throw error;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu-categories'] });
+      queryClient.invalidateQueries({ queryKey: ['menu-categories', rId] });
       toast.success('Category added');
     },
-    onError: () => toast.error('Failed to add category'),
+    onError: (e: any) => toast.error('Failed to add category', { description: e?.message }),
   });
 }
 
@@ -215,9 +223,10 @@ export function useDeleteCategory() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['menu-categories'] });
       queryClient.invalidateQueries({ queryKey: ['my-menu-items'] });
+      queryClient.invalidateQueries({ queryKey: ['menu-items'] });
       toast.success('Category deleted');
     },
-    onError: () => toast.error('Failed to delete category'),
+    onError: (e: any) => toast.error('Failed to delete category', { description: e?.message }),
   });
 }
 

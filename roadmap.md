@@ -12,3 +12,5 @@
 - Merchant staff accounts: owners create/remove/reset staff from More → Manage Staff; staff use Staff Login (Outlet Code + username + password).
 - [x] Add local menu-photo OCR with scanning and editable review; parser and browser checks pass.
 - [ ] Verify imported items save/read back as an authenticated merchant — blocked by external unmanaged sign-in access.
+- [x] Add admin catalogue management for verified outlets using the existing menu editor, Menu Scan, tables and image storage; propagate changes live to customer and merchant screens.
+- [ ] Verify an authenticated admin catalogue edit and Menu Scan save/read-back — blocked by external unmanaged sign-in access.

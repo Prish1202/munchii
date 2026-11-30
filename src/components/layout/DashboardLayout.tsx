@@ -57,6 +57,7 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Overview', href: '/admin', icon: <BarChart3 className="w-5 h-5" /> },
     { label: 'Users', href: '/admin/users', icon: <Users className="w-5 h-5" /> },
     { label: 'Restaurants', href: '/admin/restaurants', icon: <Store className="w-5 h-5" /> },
+    { label: 'Menus', href: '/admin/menu', icon: <MenuIcon className="w-5 h-5" /> },
     { label: 'Orders', href: '/admin/orders', icon: <ClipboardList className="w-5 h-5" /> },
     { label: 'Payouts', href: '/admin/payouts', icon: <Wallet className="w-5 h-5" /> },
     { label: 'Refunds', href: '/admin/refunds', icon: <RotateCcw className="w-5 h-5" /> },
@@ -231,7 +232,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       </div>
 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/80 glass-strong z-50 safe-area-bottom">
-        <div className={cn('grid gap-1 px-2 py-2', user.role === 'admin' ? 'grid-cols-7' : user.role === 'customer' ? 'grid-cols-4' : 'grid-cols-4')}>
+        <div className={cn('grid gap-1 px-2 py-2', user.role === 'admin' ? 'grid-cols-8' : user.role === 'customer' ? 'grid-cols-4' : 'grid-cols-4')}>
           {navItems.map((item) => {
             const isActive = location.pathname === item.href || (item.href === '/restaurant/more' && ['/restaurant/settings', '/restaurant/payouts', '/restaurant/notifications', '/restaurant/notification-settings'].some(path => location.pathname.startsWith(path)));
             return (

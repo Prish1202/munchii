@@ -10,6 +10,7 @@ import { useRestaurant, useMenuItems, useMenuCategories } from '@/hooks/useResta
 import { lineKeyOf, useCart } from '@/contexts/CartContext';
 import { isGrocery, usesPrepTime } from '@/lib/merchantTerms';
 import { useRestaurantRating } from '@/hooks/useReviews';
+import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { OutletInfoDialog } from '@/components/customer/OutletInfoDialog';
 import { ArrowLeft, Info, MapPin, Plus, Minus, ShoppingCart, Star, Clock, Percent, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,6 +30,7 @@ type SortOption = 'default' | 'price_low' | 'price_high' | 'name_asc' | 'discoun
 
 export default function RestaurantMenu() {
   const { id } = useParams<{ id: string }>();
+  useMenuCatalogueRealtime(id);
   const { data: restaurant, isLoading: loadingRestaurant } = useRestaurant(id!);
   const { data: ratingData } = useRestaurantRating(id);
   const { data: menuItems, isLoading: loadingMenu } = useMenuItems(id!);

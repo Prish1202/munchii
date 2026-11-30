@@ -25,8 +25,7 @@ import {
   useCreateMenuCategory,
   useDeleteMenuCategory,
 } from '@/hooks/useMenuManagement';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { 
   Plus, 
   Pencil, 
@@ -39,15 +38,20 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-export default function MenuManagement() {
-  const { user } = useAuth();
-  const { data: restaurant } = useMyRestaurant();
-  const { data: menuItems, isLoading } = useMyMenuItems();
-  const { data: categories } = useMyMenuCategories();
-  const createItem = useCreateMenuItem();
+export interface CatalogueRestaurant {
+  id: string;
+  name?: string;
+  merchant_type?: string | null;
+}
+
+export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant }) {
+  useMenuCatalogueRealtime(restaurant.id);
+  const { data: menuItems, isLoading } = useMyMenuItems(restaurant.id);
+  const { data: categories } = useMyMenuCategories(restaurant.id);
+  const createItem = useCreateMenuItem(restaurant.id);
   const updateItem = useUpdateMenuItem();
   const deleteItem = useDeleteMenuItem();
-  const createCategory = useCreateMenuCategory();
+  const createCategory = useCreateMenuCategory(restaurant.id);
   const deleteCategory = useDeleteMenuCategory();
   
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -170,21 +174,8 @@ export default function MenuManagement() {
     return categories?.find(c => c.id === categoryId)?.name || null;
   };
 
-  if (!restaurant) {
-    return (
-      <DashboardLayout>
-        <div className="text-center py-12">
-          <p className="text-muted-foreground">Please set up your restaurant first.</p>
-          <Link to="/restaurant/settings" className="text-primary hover:underline">
-            Go to Settings
-          </Link>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
   return (
-    <DashboardLayout>
+    <>
       <div className="mx-auto max-w-3xl space-y-6 pb-24 md:pb-8">
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -517,6 +508,29 @@ export default function MenuManagement() {
           </div>
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+export default function MenuManagement() {
+  const { data: restaurant } = useMyRestaurant();
+
+  if (!restaurant) {
+    return (
+      <DashboardLayout>
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Please set up your restaurant first.</p>
+          <Link to="/restaurant/settings" className="text-primary hover:underline">
+            Go to Settings
+          </Link>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <MenuCatalogue restaurant={restaurant} />
     </DashboardLayout>
   );
 }
