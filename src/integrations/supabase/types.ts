@@ -1017,6 +1017,10 @@ export type Database = {
         Args: { _device_type?: string; _token: string }
         Returns: undefined
       }
+      confirm_pickup: {
+        Args: { _order_id: string; _otp: string }
+        Returns: string
+      }
       generate_outlet_code: { Args: { _name: string }; Returns: string }
       get_bank_details_decrypted: {
         Args: { _restaurant_id: string }
