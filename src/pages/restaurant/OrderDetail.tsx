@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { isGrocery } from '@/lib/merchantTerms';
 import { useMyRestaurant } from '@/hooks/useMenuManagement';
 import { useParams, Link, useNavigate } from 'react-router-dom';
@@ -38,6 +40,7 @@ export default function RestaurantOrderDetail() {
   const navigate = useNavigate();
   const { data: orders, isLoading } = useRestaurantOrders();
   const updateStatus = useUpdateOrderStatus();
+  const queryClient = useQueryClient();
   const [cashCollected, setCashCollected] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState(false);
@@ -59,15 +62,19 @@ export default function RestaurantOrderDetail() {
     updateStatus.mutate({ orderId, status });
   };
 
-  const handleOtpVerifyAndPickup = () => {
-    const orderOtp = (order as any)?.pickup_otp;
-    if (!orderOtp || otpInput !== orderOtp) {
-      setOtpError(true);
-      toast.error('Invalid OTP. Please check with the customer.');
+  const handleOtpVerifyAndPickup = async () => {
+    if (!orderId) return;
+    const { error } = await (supabase.rpc as any)('confirm_pickup', { _order_id: orderId, _otp: otpInput.trim() });
+    if (error) {
+      const invalid = String(error.message || '').includes('INVALID_OTP');
+      setOtpError(invalid);
+      toast.error(invalid ? 'Invalid OTP. Please check with the customer.' : 'Could not confirm pickup. Please try again.');
       return;
     }
     setOtpError(false);
-    handleUpdateStatus('picked_up');
+    toast.success('Order handed over');
+    queryClient.invalidateQueries({ queryKey: ['restaurant-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['restaurant-order'] });
   };
 
   if (isLoading) {
