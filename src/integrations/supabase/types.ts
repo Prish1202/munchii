@@ -25,6 +25,7 @@ export type Database = {
           longitude: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area_label?: string | null
           category?: string
@@ -56,6 +57,7 @@ export type Database = {
           type: Database["public"]["Enums"]["coin_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           coins: number
           created_at?: string
@@ -90,6 +92,7 @@ export type Database = {
           restaurant_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -127,11 +130,12 @@ export type Database = {
           name: string
           preparation_time_minutes: number
           price: number
-          quantity_options: Json
+          quantity_options: NonNullable<Json>
           quantity_type: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           category_id?: string | null
@@ -144,7 +148,7 @@ export type Database = {
           name: string
           preparation_time_minutes?: number
           price: number
-          quantity_options?: Json
+          quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
           updated_at?: string
@@ -161,7 +165,7 @@ export type Database = {
           name?: string
           preparation_time_minutes?: number
           price?: number
-          quantity_options?: Json
+          quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id?: string
           updated_at?: string
@@ -197,6 +201,7 @@ export type Database = {
           user_id: string
           vibration_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           earning_notifications?: boolean
@@ -236,6 +241,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -268,6 +274,7 @@ export type Database = {
           price_at_time: number
           quantity: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -313,6 +320,7 @@ export type Database = {
           restaurant_id: string
           review_text: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -363,6 +371,7 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id?: string | null
@@ -414,6 +423,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -460,6 +470,7 @@ export type Database = {
           razorpay_transfer_id: string | null
           restaurant_amount: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -505,6 +516,7 @@ export type Database = {
           updated_at: string
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -540,6 +552,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_type?: string | null
@@ -571,6 +584,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           amount: number
@@ -620,6 +634,7 @@ export type Database = {
           upi_enc: string | null
           upi_id: string | null
         }
+        ComputedFields: never
         Insert: {
           account_holder_name?: string | null
           account_number?: string | null
@@ -668,6 +683,7 @@ export type Database = {
           store_category: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fssai_license?: string | null
@@ -702,6 +718,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aadhaar_enc?: string | null
           aadhaar_number?: string | null
@@ -741,6 +758,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -803,6 +821,7 @@ export type Database = {
           verification_status: string
           weekly_hours: Json | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           area?: string | null
@@ -874,6 +893,7 @@ export type Database = {
           user_id: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           transfer_count?: number
@@ -905,6 +925,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area?: string | null
           city?: string | null
@@ -946,6 +967,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           phone?: string | null
@@ -967,6 +989,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -988,6 +1011,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           total_coins?: number
@@ -1011,7 +1035,7 @@ export type Database = {
         Args: { newv: string; oldenc: string }
         Returns: Record<string, unknown>
       }
-      _pii_key: { Args: never; Returns: string }
+      _pii_key: { Args: Record<PropertyKey, never>; Returns: string }
       _pii_mask: { Args: { v: string }; Returns: string }
       claim_push_token: {
         Args: { _device_type?: string; _token: string }
@@ -1036,9 +1060,12 @@ export type Database = {
         Args: { _customer_id: string }
         Returns: string
       }
-      get_internal_function_secret: { Args: never; Returns: string }
+      get_internal_function_secret: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_leaderboard_top10: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string
           campus: string
@@ -1088,7 +1115,7 @@ export type Database = {
         }[]
       }
       get_staff_outlet: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           merchant_type: string
