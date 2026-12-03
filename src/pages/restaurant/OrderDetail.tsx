@@ -68,7 +68,11 @@ export default function RestaurantOrderDetail() {
     if (error) {
       const invalid = String(error.message || '').includes('INVALID_OTP');
       setOtpError(invalid);
-      toast.error(invalid ? 'Invalid OTP. Please check with the customer.' : 'Could not confirm pickup. Please try again.');
+      const msg = String(error.message || '');
+      const reason = msg.includes('not ready') ? 'This order is not marked Ready yet.'
+        : msg.includes('not found') ? 'Only the outlet owner can confirm pickup for this order.'
+        : 'Please refresh the page and try again.';
+      toast.error(invalid ? 'Invalid OTP. Please check with the customer.' : `Could not confirm pickup. ${reason}`);
       return;
     }
     setOtpError(false);
