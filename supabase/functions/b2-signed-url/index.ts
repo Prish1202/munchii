@@ -20,7 +20,8 @@ const SUPABASE_ANON_KEY =
 
 /* ── helpers ─────────────────────────────────────────────── */
 
-const ALLOWED_READ_PREFIXES = ['u/', 'chat/', 'clubs/', 'pulses/']
+// Only public app images (avatars, outlet/menu photos) under u/<id>/ are served.
+const ALLOWED_READ_PREFIXES = ['u/']
 const UNSAFE_TYPES = /(html|javascript|ecmascript|svg|xml)/i
 
 function isSafePath(p: string) {

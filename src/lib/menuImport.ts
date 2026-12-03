@@ -7,8 +7,9 @@ export interface MenuImportRow {
 /** Deliberately conservative: ambiguous multi-price lines remain in the source text. */
 export function parseMenuText(text: string): Omit<MenuImportRow, 'id'>[] {
   return text.split(/\r?\n/).flatMap(line => {
-    const normalized = line.normalize('NFKC').trim();
-    const match = normalized.match(/^(.+?)\s*(?:₹|Rs\.?|INR)?\s*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)\s*(?:\/-|\/-\.|\/|\.00)?\s*$/i);
+    const normalized = line.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    if (normalized.length > 200) return [];
+    const match = normalized.match(/^(.*?\S) ?(?:₹|Rs\.?|INR)?\s*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)\s*(?:\/-|\/-\.|\/|\.00)?\s*$/i);
     if (!match) return [];
     const name = match[1].replace(/^\s*\d+[.)]\s*/, '').replace(/[.·…\s:|–—-]+$/, '').trim();
     const price = Number(match[2].replace(/,/g, ''));

@@ -43,14 +43,16 @@ Deno.serve(async (req) => {
         email_confirm: true,
         user_metadata: { name },
       });
-      if (error || !created.user) return json({ error: error?.message || "Could not create staff" }, 400);
+      if (error || !created.user) if (error) console.error("staff create failed", error);
+      return json({ error: "Could not create staff" }, 400);
       const uid = created.user.id;
       await admin.from("user_roles").update({ role: "staff" }).eq("user_id", uid);
       const { error: insErr } = await admin.from("restaurant_staff")
         .insert({ restaurant_id: outlet.id, user_id: uid, name, username });
       if (insErr) {
         await admin.auth.admin.deleteUser(uid);
-        return json({ error: insErr.message }, 400);
+        console.error("staff insert failed", insErr);
+        return json({ error: insErr.code === "23505" ? "This username is already used at your outlet" : "Could not create staff" }, 400);
       }
       return json({ success: true });
     }

@@ -49,15 +49,8 @@ Deno.serve(async (req) => {
       if (reporter) reporterName = esc(reporter.username || reporter.name);
     }
 
-    let reportedName = 'N/A';
-    if (reportedUserId) {
-      const { data: reported } = await supabaseAdmin
-        .from('profiles')
-        .select('name, username')
-        .eq('id', reportedUserId)
-        .single();
-      if (reported) reportedName = esc(reported.username || reported.name);
-    }
+    // Only the reported account ID is sent; admins look up the profile themselves.
+    const reportedName = reportedUserId ? 'see ID' : 'N/A';
 
     // Send email via Resend
     const resendKey = Deno.env.get('RESEND_API_KEY');
