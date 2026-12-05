@@ -1,20 +1,20 @@
 import { outletClosedLabel } from '@/lib/outletHours';
 import { useState, useMemo, useEffect } from 'react';
 import { applySeo, SITE_URL } from '@/components/seo/Seo';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { useRestaurant, useMenuItems, useMenuCategories } from '@/hooks/useRestaurants';
 import { lineKeyOf, useCart } from '@/contexts/CartContext';
-import { isGrocery, usesPrepTime } from '@/lib/merchantTerms';
+import { isGrocery } from '@/lib/merchantTerms';
 import { useRestaurantRating } from '@/hooks/useReviews';
 import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { OutletInfoDialog } from '@/components/customer/OutletInfoDialog';
 import { ArrowLeft, Info, MapPin, Plus, Minus, ShoppingCart, Star, Clock, Percent, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import { toast } from 'sonner';
-import { cn, resolveStorageUrl } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,18 +23,24 @@ import {
   DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu';
 
-const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop';
-const HERO_IMAGE = 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&h=400&fit=crop';
+import { ProductImage } from '@/components/customer/ProductImage';
+import { ProductDetails } from '@/components/customer/ProductDetails';
+import { productOptions, productPreparationMinutes, productPrice } from '@/lib/productDetails';
 
 type SortOption = 'default' | 'price_low' | 'price_high' | 'name_asc' | 'discount';
 
 export default function RestaurantMenu() {
-  const { id } = useParams<{ id: string }>();
+  const { id = '' } = useParams<{ id: string }>();
+  const [params, setParams] = useSearchParams();
+  const productId = params.get('product');
+  useEffect(() => {
+    if (productId) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [productId]);
   useMenuCatalogueRealtime(id);
-  const { data: restaurant, isLoading: loadingRestaurant } = useRestaurant(id!);
+  const { data: restaurant, isLoading: loadingRestaurant } = useRestaurant(id);
   const { data: ratingData } = useRestaurantRating(id);
-  const { data: menuItems, isLoading: loadingMenu } = useMenuItems(id!);
-  const { data: categories } = useMenuCategories(id!);
+  const { data: menuItems, isLoading: loadingMenu } = useMenuItems(id);
+  const { data: categories } = useMenuCategories(id);
   const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
@@ -82,11 +88,11 @@ export default function RestaurantMenu() {
     return item?.quantity || 0;
   };
 
-  const handleAddItem = (item: any, opt?: { label: string; price: number }) => {
-    if ((restaurant as any)?.is_active === false) { toast.error('This outlet is offline right now.'); return; }
+  const handleAddItem = (item: any, opt?: { label: string; price: number }, quantity = 1) => {
+    if (outletClosedLabel(restaurant as any)) { toast.error('This outlet is offline right now.'); return; }
     const discount = (item as any).discount_percent || 0;
     const basePrice = opt ? Number(opt.price) : item.price;
-    const effectivePrice = discount > 0 ? basePrice * (1 - discount / 100) : basePrice;
+    const effectivePrice = productPrice(basePrice, discount);
 
     if (restaurantId && restaurantId !== id) {
       toast.warning('Cart cleared — items were from another restaurant.');
@@ -95,21 +101,15 @@ export default function RestaurantMenu() {
       menuItemId: item.id,
       name: item.name,
       price: effectivePrice,
-      restaurantId: id!,
+      restaurantId: id,
       restaurantName: restaurant?.name || '',
-      preparationTimeMinutes: usesPrepTime(item.fulfillment_type) ? (item.preparation_time_minutes || 10) : 0,
+      preparationTimeMinutes: productPreparationMinutes(item),
+      imageUrl: item.image_url,
       restaurantBufferMinutes: restaurant?.preparation_buffer_minutes || 5,
       optionLabel: opt?.label ?? null,
-    });
+    }, quantity);
     toast.success(`Added ${item.name}${opt ? ` (${opt.label})` : ''}`);
   };
-
-  const heroImage = useMemo(() => {
-    if ((restaurant as any)?.photo_url) {
-      return resolveStorageUrl((restaurant as any).photo_url) || HERO_IMAGE;
-    }
-    return HERO_IMAGE;
-  }, [restaurant]);
 
   const filteredAndSortedItems = useMemo(() => {
     let items = menuItems?.filter(item =>
@@ -138,7 +138,7 @@ export default function RestaurantMenu() {
     const grouped = (categories ?? []).map(category => ({
       ...category,
       products: (menuItems ?? []).filter(item => item.category_id === category.id),
-    })).filter(category => category.products.length > 0);
+    }));
     const uncategorized = (menuItems ?? []).filter(item => !item.category_id);
     return uncategorized.length > 0
       ? [...grouped, { id: 'uncategorized', restaurant_id: id || '', name: 'More products', sort_order: grouped.length, products: uncategorized }]
@@ -148,7 +148,10 @@ export default function RestaurantMenu() {
   const selectedCategoryName = activeCategory === 'uncategorized'
     ? 'More products'
     : categories?.find(category => category.id === activeCategory)?.name;
-  const showGroceryCategories = grocery && activeCategory === 'all' && !search.trim();
+  const showGroceryCategories = grocery && !search.trim();
+  const foodSections = activeCategory === 'all' && !search.trim()
+    ? [...(categories ?? []).map(c => ({ id: c.id, name: c.name, products: filteredAndSortedItems.filter(i => i.category_id === c.id) })), { id: 'other', name: 'More items', products: filteredAndSortedItems.filter(i => !i.category_id) }].filter(c => c.products.length > 0)
+    : [{ id: activeCategory, name: selectedCategoryName || 'Menu', products: filteredAndSortedItems }];
 
   if (loadingRestaurant) {
     return (
@@ -181,6 +184,11 @@ export default function RestaurantMenu() {
     );
   }
 
+  if (productId) {
+    const product = menuItems?.find(item => item.id === productId);
+    return <DashboardLayout>{loadingMenu ? <Skeleton className="h-96 w-full" /> : product ? <ProductDetails key={product.id} item={product} grocery={grocery} outletName={restaurant.name} backTo={`/customer/restaurant/${id}`} disabled={!!closedLabel} onAdd={handleAddItem} /> : <div className="py-12 text-center"><h1 className="text-xl font-semibold">Product unavailable</h1><Button asChild variant="link"><Link to={`/customer/restaurant/${id}`}>Back to catalogue</Link></Button></div>}</DashboardLayout>;
+  }
+
   return (
     <DashboardLayout>
       <div className="pb-28 md:pb-0 max-w-3xl mx-auto">
@@ -191,35 +199,17 @@ export default function RestaurantMenu() {
 
         <OutletInfoDialog open={infoOpen} onOpenChange={setInfoOpen} restaurant={restaurant as any} />
 
-        {/* Hero */}
-        <div className="relative rounded-2xl overflow-hidden mb-5">
-          <img src={heroImage} alt={restaurant.name} className="w-full h-44 sm:h-56 object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-          <div className="absolute bottom-4 left-4 right-4 text-white">
-            <h1 className="font-display font-bold text-2xl flex items-center gap-2">
-              {restaurant.name}
-              <button type="button" onClick={() => setInfoOpen(true)} aria-label="Outlet info"
-                className="flex h-7 w-7 items-center justify-center rounded-full bg-white/25 backdrop-blur hover:bg-white/40">
-                <Info className="h-4 w-4" />
-              </button>
-            </h1>
-            <p className="text-sm opacity-90 flex items-center gap-1 mt-1">
-              <MapPin className="w-3.5 h-3.5" />
-              {restaurant.address}
-            </p>
-            <div className="flex items-center gap-3 mt-2">
-              <Badge className="bg-secondary text-secondary-foreground gap-1">
-                <Star className="w-3 h-3 fill-current" />
-                {ratingData && ratingData.reviewCount > 0
-                  ? `${ratingData.avgRating} (${ratingData.reviewCount})`
-                  : 'New'}
-              </Badge>
-              <span className="text-xs opacity-80 flex items-center gap-1">
-                <Clock className="w-3 h-3" /> Pickup
-              </span>
+        <header className="mb-5 flex items-start gap-4 border-b pb-5">
+          {restaurant.photo_url && <ProductImage src={restaurant.photo_url} name={restaurant.name} className="h-20 w-20" food />}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="break-words text-xl font-semibold">{restaurant.name}</h1>
+              <Button variant="ghost" size="icon" aria-label="Outlet info" onClick={() => setInfoOpen(true)}><Info /></Button>
             </div>
+            <p className="mt-1 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 shrink-0" />{restaurant.address}</p>
+            <div className="mt-3 flex items-center gap-3 text-xs text-muted-foreground"><Star className="h-3.5 w-3.5 text-primary" />{ratingData && ratingData.reviewCount > 0 ? `${ratingData.avgRating} (${ratingData.reviewCount})` : 'New'}<span>Pickup only</span></div>
           </div>
-        </div>
+        </header>
 
         {closedLabel && (
           <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm">
@@ -266,20 +256,20 @@ export default function RestaurantMenu() {
         {/* Category filter */}
         {!grocery && categories && categories.length > 0 && (
           <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide mb-2">
-            <button
+            <Button variant="ghost"
               onClick={() => setActiveCategory('all')}
               className={cn('px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors', activeCategory === 'all' ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-muted-foreground')}
             >
               All
-            </button>
+            </Button>
             {categories.map(cat => (
-              <button
+              <Button variant="ghost"
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
                 className={cn('px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors', activeCategory === cat.id ? 'bg-primary text-primary-foreground' : 'bg-card border border-border text-muted-foreground')}
               >
                 {cat.name}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -294,29 +284,24 @@ export default function RestaurantMenu() {
         )}
 
         {showGroceryCategories && groceryCategories.length > 0 && (
-          <section className="mb-6">
-            <div className="grid grid-flow-col grid-rows-2 auto-cols-[calc(50%-0.375rem)] gap-3 overflow-x-auto pb-3 scrollbar-hide sm:auto-cols-[calc(33.333%-0.5rem)]">
+          <section className="mb-6" aria-label="Product categories">
+            <div className="grid grid-cols-2 gap-3">
               {groceryCategories.map(category => (
                 <Button
                   key={category.id}
                   type="button"
                   variant="outline"
-                  onClick={() => setActiveCategory(category.id)}
-                  className="h-auto min-h-36 min-w-0 flex-col items-stretch justify-start overflow-hidden rounded-xl bg-card p-3 text-left hover:border-primary hover:bg-card"
+                  onClick={() => setActiveCategory(activeCategory === category.id ? 'all' : category.id)}
+                  aria-pressed={activeCategory === category.id}
+                  className="h-auto min-h-28 min-w-0 flex-col items-stretch justify-start overflow-hidden rounded-lg bg-card p-3 text-left hover:border-primary hover:bg-card aria-pressed:border-primary aria-pressed:bg-primary/5"
                 >
-                  <span className="mb-2 block truncate text-sm font-bold text-foreground">{category.name}</span>
+                  <span className="mb-2 block whitespace-normal break-words text-sm font-medium text-foreground">{category.name}</span>
                   <span className="grid h-20 grid-cols-2 grid-rows-2 gap-1 overflow-hidden rounded-lg bg-muted">
                     {category.products.slice(0, 4).map(product => (
-                      <img
-                        key={product.id}
-                        src={resolveStorageUrl(product.image_url) || FALLBACK_IMAGE}
-                        alt=""
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                      />
+                      <ProductImage key={product.id} src={product.image_url} name={product.name} className="h-full w-full" />
                     ))}
                   </span>
-                  <span className="mt-2 block text-[11px] font-medium text-muted-foreground">{category.products.length} products</span>
+                  <span className="mt-2 block text-[11px] font-medium text-muted-foreground">{category.products.length} {category.products.length === 1 ? 'product' : 'products'}</span>
                 </Button>
               ))}
             </div>
@@ -329,23 +314,25 @@ export default function RestaurantMenu() {
               <Skeleton key={i} className="h-28 w-full rounded-xl" />
             ))}
           </div>
-        ) : showGroceryCategories && groceryCategories.length > 0 ? null : filteredAndSortedItems.length === 0 ? (
+        ) : filteredAndSortedItems.length === 0 ? (
           <div className="text-center py-12 bg-card rounded-2xl border border-border">
             <p className="text-muted-foreground">{search ? 'No items match your search.' : 'No menu items available right now.'}</p>
           </div>
         ) : (
-          <div className={grocery ? 'grid grid-cols-2 gap-3 sm:grid-cols-3' : 'space-y-3'}>
-            {filteredAndSortedItems.map((item: any) => {
+          <div className={grocery ? 'grid grid-cols-2 gap-3' : 'space-y-6'} aria-label={grocery ? 'Products' : 'Food menu'}>
+            {(grocery ? [{ id: 'products', name: '', products: filteredAndSortedItems }] : foodSections).map(section => <section key={section.id} className={grocery ? 'contents' : 'space-y-3'}>
+            {!grocery && <h2 className="border-b pb-2 text-base font-semibold">{section.name}</h2>}
+            {section.products.map((item: any) => {
               const quantity = getCartQuantity(item.id);
-              const image = resolveStorageUrl(item.image_url) || FALLBACK_IMAGE;
+
               const discount = item.discount_percent || 0;
               const discountedPrice = discount > 0 ? item.price * (1 - discount / 100) : item.price;
-              const options: { label: string; price: number }[] = item.quantity_type && item.quantity_type !== 'FIXED' && Array.isArray(item.quantity_options) ? item.quantity_options : [];
+              const options = productOptions(item.quantity_options);
               const hasOptions = options.length > 0;
               return (
-                <div key={item.id} className={cn('bg-card rounded-xl border border-border p-3 hover:shadow-sm transition-shadow', grocery ? 'flex min-w-0 flex-col gap-2' : 'flex gap-3')}>
+                <article key={item.id} role="link" tabIndex={0} aria-label={`View ${item.name}`} onClick={(event) => { if (!(event.target as HTMLElement).closest('button')) setParams({ product: item.id }); }} onKeyDown={(event) => { if (event.target === event.currentTarget && event.key === 'Enter') setParams({ product: item.id }); }} className={cn('cursor-pointer bg-card rounded-lg border border-border p-3 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors', grocery ? 'flex min-w-0 flex-col gap-2' : 'flex gap-3')}>
                   <div className={cn('relative rounded-xl overflow-hidden shrink-0 bg-muted', grocery ? 'aspect-square w-full' : 'w-24 h-24 sm:w-28 sm:h-28')}>
-                    <img src={image} alt={item.name} className="w-full h-full object-cover" loading="lazy" />
+                    <ProductImage src={item.image_url} name={item.name} food={!grocery} className="h-full w-full" />
                     {discount > 0 && (
                       <div className="absolute top-1 left-1 bg-accent text-accent-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-lg flex items-center gap-0.5">
                         <Percent className="w-2.5 h-2.5" />{discount}% OFF
@@ -354,9 +341,9 @@ export default function RestaurantMenu() {
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                     <div>
-                      <h3 className="font-display font-semibold text-sm sm:text-base truncate">{item.name}</h3>
+                      <h3 className="font-display font-semibold text-sm sm:text-base break-words">{item.name}</h3>
                       <p className={cn('text-xs text-muted-foreground mt-0.5 line-clamp-2', grocery && 'hidden')}>
-                        {item.description || 'Freshly prepared with premium ingredients'}
+                        {item.description}
                       </p>
                     </div>
                     <div className={cn('mt-2 flex gap-2', grocery ? 'items-end justify-between' : 'items-center justify-between')}>
@@ -365,8 +352,8 @@ export default function RestaurantMenu() {
                         {discount > 0 && (
                           <span className="text-xs text-muted-foreground line-through">₹{item.price}</span>
                         )}
-                        {usesPrepTime(item.fulfillment_type) && <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> ~{item.preparation_time_minutes || 10} min
+                        {productPreparationMinutes(item) > 0 && <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> ~{productPreparationMinutes(item)} min
                         </span>}
                         {grocery && hasOptions && <span className="truncate text-[11px] text-muted-foreground">{options[0]?.label}</span>}
                       </div>
@@ -376,12 +363,12 @@ export default function RestaurantMenu() {
                             <Minus className="w-3.5 h-3.5" />
                           </Button>
                           <span className="w-5 text-center font-bold text-sm text-primary">{quantity}</span>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-primary hover:bg-primary/20" onClick={() => handleAddItem(item)}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-primary hover:bg-primary/20" disabled={!!closedLabel} onClick={() => handleAddItem(item)}>
                             <Plus className="w-3.5 h-3.5" />
                           </Button>
                         </div>
                       ) : (
-                        <Button size="sm" variant="outline" className="h-8 rounded-lg border-primary text-primary hover:bg-primary hover:text-primary-foreground" onClick={() => handleAddItem(item)}>
+                        <Button size="sm" variant="outline" className="h-8 rounded-lg border-primary text-primary hover:bg-primary hover:text-primary-foreground" disabled={!!closedLabel} onClick={() => handleAddItem(item)}>
                           ADD
                         </Button>
                       )}
@@ -393,29 +380,30 @@ export default function RestaurantMenu() {
                           const p = discount > 0 ? opt.price * (1 - discount / 100) : opt.price;
                           return q > 0 ? (
                             <div key={opt.label} className="flex items-center gap-1 rounded-lg bg-primary/10 px-1 text-xs font-semibold text-primary">
-                              <button type="button" aria-label={`Remove ${opt.label}`} className="p-1" onClick={() => updateQuantity(lineKeyOf({ menuItemId: item.id, optionLabel: opt.label }), q - 1)}><Minus className="w-3 h-3" /></button>
+                              <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${opt.label}`} className="h-7 w-7 p-1" onClick={() => updateQuantity(lineKeyOf({ menuItemId: item.id, optionLabel: opt.label }), q - 1)}><Minus className="w-3 h-3" /></Button>
                               {opt.label} ×{q}
-                              <button type="button" aria-label={`Add ${opt.label}`} className="p-1" onClick={() => handleAddItem(item, opt)}><Plus className="w-3 h-3" /></button>
+                              <Button type="button" variant="ghost" size="icon" aria-label={`Add ${opt.label}`} className="h-7 w-7 p-1" disabled={!!closedLabel} onClick={() => handleAddItem(item, opt)}><Plus className="w-3 h-3" /></Button>
                             </div>
                           ) : (
-                            <button key={opt.label} type="button" onClick={() => handleAddItem(item, opt)}
-                              className="rounded-lg border border-primary px-2 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground">
-                              {opt.label} · ₹{p.toFixed(0)}
-                            </button>
+                            <Button variant="outline" key={opt.label} type="button" disabled={!!closedLabel} onClick={() => handleAddItem(item, opt)}
+                              className="h-auto whitespace-normal rounded-lg border border-primary px-2 py-1 text-xs font-medium text-primary hover:bg-primary hover:text-primary-foreground">
+                              {opt.label} · ₹{p.toFixed(2)}
+                            </Button>
                           );
                         })}
                       </div>
                     )}
                   </div>
-                </div>
+                </article>
               );
             })}
+            </section>)}
           </div>
         )}
 
         {/* Sticky cart bar */}
         {totalItems > 0 && (
-          <div className="fixed bottom-16 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40">
+          <div className="fixed bottom-24 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40">
             <Link to="/customer/cart">
               <div className="gradient-primary text-primary-foreground rounded-2xl px-5 py-3.5 flex items-center justify-between shadow-xl">
                 <div className="flex items-center gap-2">

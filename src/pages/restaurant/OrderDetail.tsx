@@ -1,3 +1,4 @@
+import { OrderItemList } from '@/components/restaurant/OrderItemList';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { isGrocery } from '@/lib/merchantTerms';
@@ -161,15 +162,7 @@ export default function RestaurantOrderDetail() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {order.order_items?.map(item => (
-                <div key={item.id} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium bg-secondary rounded-md px-2 py-0.5">{item.quantity}x</span>
-                    <span className="text-sm">{item.menu_item?.name || 'Item'}</span>
-                  </div>
-                  <span className="text-sm font-medium">₹{(item.quantity * Number(item.price_at_time)).toFixed(0)}</span>
-                </div>
-              ))}
+              <OrderItemList items={order.order_items} showPrices />
               <Separator />
               <div className="flex justify-between text-sm font-semibold">
                 <span>Item Total</span>
@@ -242,7 +235,7 @@ export default function RestaurantOrderDetail() {
                 </Button>
               </>
             ) : config?.nextStatus ? (
-              <Button className="w-full" onClick={() => handleUpdateStatus(config.nextStatus!)} disabled={updateStatus.isPending}>
+              <Button className="w-full" onClick={() => { if (config.nextStatus) handleUpdateStatus(config.nextStatus); }} disabled={updateStatus.isPending}>
                 {order.status === 'accepted' && <ChefHat className="w-4 h-4 mr-2" />}
                 {order.status === 'preparing' && <ShoppingBag className="w-4 h-4 mr-2" />}
                 {rl(config.nextLabel || '')}

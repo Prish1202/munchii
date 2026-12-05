@@ -27,8 +27,10 @@ export interface RestaurantOrder {
     id: string;
     quantity: number;
     price_at_time: number;
+    option_label?: string | null;
     menu_item: {
       name: string;
+      image_url?: string | null;
     } | null;
   }[];
 }
@@ -67,7 +69,8 @@ export function useRestaurantOrders() {
               id,
               quantity,
               price_at_time,
-              menu_item:menu_items(name)
+              option_label,
+              menu_item:menu_items(name, image_url)
             )
           `)
           .eq('restaurant_id', restaurant!.id)

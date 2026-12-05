@@ -1,4 +1,4 @@
-import { usesPrepTime } from '@/lib/merchantTerms';
+import { productPreparationMinutes } from '@/lib/productDetails';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -124,7 +124,7 @@ function OrderCard({ order, showReorder }: { order: any; showReorder?: boolean }
     const menuItemIds = orderItems.map(i => i.menu_item_id).filter(Boolean);
     const { data: currentMenuItems } = await supabase
       .from('menu_items')
-      .select('id, name, price, available, preparation_time_minutes, quantity_options, fulfillment_type, discount_percent, restaurant_id')
+      .select('id, name, price, available, preparation_time_minutes, image_url, quantity_options, fulfillment_type, discount_percent, restaurant_id')
       .in('id', menuItemIds);
 
     const currentPriceMap = new Map(
@@ -151,7 +151,8 @@ function OrderCard({ order, showReorder }: { order: any; showReorder?: boolean }
           optionLabel: optLabel,
           restaurantId: order.restaurant_id,
           restaurantName: order.restaurant?.name || 'Restaurant',
-          preparationTimeMinutes: usesPrepTime((current as any).fulfillment_type) ? (current.preparation_time_minutes || 10) : 0,
+          preparationTimeMinutes: productPreparationMinutes(current),
+          imageUrl: current.image_url,
           restaurantBufferMinutes,
         });
       }

@@ -9,6 +9,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCreateOrder } from '@/hooks/useOrders';
 import { useRazorpay, checkOrderPaid } from '@/hooks/useRazorpay';
 import { XCircle, AlertTriangle, ArrowLeft, Phone, CreditCard, Banknote, Loader2, Coins, Clock3 } from 'lucide-react';
+import { ProductImage } from '@/components/customer/ProductImage';
+import { useMenuItems } from '@/hooks/useRestaurants';
+import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { cn } from '@/lib/utils';
 import { useWallet, useRedeemCoins } from '@/hooks/useWallet';
 import { toast } from 'sonner';
@@ -36,6 +39,8 @@ export default function Checkout() {
     selectedPickupTime,
     setSelectedPickupTime,
   } = useCart();
+  useMenuCatalogueRealtime(restaurantId ?? undefined);
+  const { data: catalogue } = useMenuItems(restaurantId ?? '');
   const createOrder = useCreateOrder();
   const { initiatePayment, isProcessing: isRazorpayProcessing } = useRazorpay();
 
@@ -156,7 +161,7 @@ export default function Checkout() {
       }
 
       initiatePayment({
-        orderId: orderId!,
+        orderId,
         userName: user?.name,
         userEmail: user?.email,
         userPhone: phone,
@@ -203,7 +208,7 @@ export default function Checkout() {
         <h1 className="font-display font-bold text-2xl">Checkout</h1>
 
         {/* Phone */}
-        <section className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <section className="border-t py-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Phone className="w-4 h-4 text-primary" />
             Contact Number
@@ -212,7 +217,7 @@ export default function Checkout() {
         </section>
 
         {/* Payment */}
-        <section className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <section className="border-t py-5 space-y-3">
           <div className="text-sm font-semibold">Payment Method</div>
           <div className="space-y-2">
             {PAYMENT_METHODS.map((m) => {
@@ -235,7 +240,7 @@ export default function Checkout() {
         </section>
 
         {/* Pickup window */}
-        <section className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <section className="border-t py-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Clock3 className="w-4 h-4 text-primary" />
             Pickup Window <span className="text-destructive">*</span>
@@ -243,7 +248,7 @@ export default function Checkout() {
           {windows.length === 0 && (<p className="text-sm rounded-xl bg-muted p-3 text-muted-foreground">{outletOffline ? 'This outlet is offline right now and not taking orders.' : outletClosed ? 'This outlet is closed during the upcoming pickup times. Please check its opening hours.' : ordersPaused ? 'This restaurant has paused new orders for a short while. Please check back soon.' : 'All pickup slots are full right now. Please check back in a few minutes.'}</p>)}
           <div className="grid grid-cols-2 gap-2">
             {windows.map((w) => (
-              <button
+              <Button variant="outline"
                 key={w.value}
                 onClick={() => setSelectedPickupTime(w.value)}
                 className={cn(
@@ -254,7 +259,7 @@ export default function Checkout() {
                 )}
               >
                 {w.label}
-              </button>
+              </Button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -266,7 +271,7 @@ export default function Checkout() {
 
         {/* Coins Discount */}
         {availableCoins > 0 && (
-          <section className="bg-card rounded-2xl border border-border p-4 space-y-3">
+          <section className="border-t py-5 space-y-3">
             <button
               onClick={() => {
                 const next = !useCoins;
@@ -322,15 +327,14 @@ export default function Checkout() {
         )}
 
         {/* Order summary */}
-        <section className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <section className="border-t py-5 space-y-3">
           <h3 className="text-sm font-semibold">Order Summary — {restaurantName}</h3>
           <div className="space-y-2 text-sm">
             {items.map((item) => (
-              <div key={item.id} className="flex justify-between">
-                <span className="text-muted-foreground">
-                  {item.quantity}× {item.name}
-                </span>
-                <span>₹{(item.price * item.quantity).toFixed(0)}</span>
+              <div key={item.id} className="flex items-center gap-3 py-2">
+                <Link to={`/customer/restaurant/${restaurantId}?product=${item.menuItemId}`}><ProductImage src={catalogue?.find(p => p.id === item.menuItemId)?.image_url ?? item.imageUrl} name={item.name} className="h-12 w-12" /></Link>
+                <div className="min-w-0 flex-1"><p className="break-words font-medium">{item.quantity}× {item.name}</p>{item.optionLabel && <p className="break-words text-xs text-muted-foreground">{item.optionLabel}</p>}</div>
+                <span className="shrink-0 font-medium">₹{(item.price * item.quantity).toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -338,16 +342,16 @@ export default function Checkout() {
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span>₹{totalAmount.toFixed(0)}</span>
+              <span>₹{totalAmount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Platform Fee</span>
               <span>₹{PLATFORM_FEE}</span>
             </div>
             {pickupTime && (
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Pickup Window</span>
-                <span>{formatPickupWindow(pickupTime, slotMinutes)}</span>
+              <div className="flex flex-wrap justify-between gap-2 rounded-lg bg-primary/10 p-3 text-primary">
+                <span className="font-medium">Pickup Window</span>
+                <span className="font-semibold">{formatPickupWindow(pickupTime, slotMinutes)}</span>
               </div>
             )}
           </div>
@@ -360,7 +364,7 @@ export default function Checkout() {
           <Separator />
           <div className="flex justify-between font-bold text-lg">
             <span>Total</span>
-            <span className="text-primary">₹{grandTotal.toFixed(0)}</span>
+            <span className="text-primary">₹{grandTotal.toFixed(2)}</span>
           </div>
           {estimatedPoints > 0 && (
             <div className="flex items-center gap-2 text-xs text-primary bg-primary/5 rounded-lg px-3 py-2 mt-2">
@@ -383,7 +387,7 @@ export default function Checkout() {
         )}
 
         {/* Place order */}
-        <div className="fixed bottom-16 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40 bg-background/80 backdrop-blur-sm">
+        <div className="fixed bottom-24 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40 bg-background/80 backdrop-blur-sm">
           <Button className="w-full h-14 text-base rounded-2xl shadow-xl" onClick={handlePlaceOrder} disabled={busy || !canPlace}>
             {busy ? (
               <>
@@ -391,7 +395,7 @@ export default function Checkout() {
                 Processing Payment...
               </>
             ) : (
-              payError ? `Retry Payment ₹${grandTotal.toFixed(0)}` : `Pay ₹${grandTotal.toFixed(0)} Online`
+              payError ? `Retry Payment ₹${grandTotal.toFixed(2)}` : `Pay ₹${grandTotal.toFixed(2)} Online`
             )}
           </Button>
         </div>

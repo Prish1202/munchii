@@ -14,3 +14,7 @@
 - [ ] Verify imported items save/read back as an authenticated merchant — blocked by external unmanaged sign-in access.
 - [x] Add admin catalogue management for verified outlets using the existing menu editor, Menu Scan, tables and image storage; propagate changes live to customer and merchant screens.
 - [ ] Verify an authenticated admin catalogue edit and Menu Scan save/read-back — blocked by external unmanaged sign-in access.
+- [x] Add live product detail views and separate vertical grocery / food section browsing.
+- [x] Add catalogue thumbnails and variants to cart, checkout and merchant orders without changing payment or database logic; absent brand, add-on and instruction fields remain unsupported rather than fabricated.
+- [x] Verify pickup timing, shopping interactions and mobile layouts with 10 passing tests and simulated browser checks.
+- [ ] Verify shopping and merchant order displays with real signed-in accounts and payments — blocked by externally managed sign-in access; simulated UI checks passed.

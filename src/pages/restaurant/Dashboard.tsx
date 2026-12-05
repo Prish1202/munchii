@@ -1,3 +1,4 @@
+import { OrderItemList } from '@/components/restaurant/OrderItemList';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -21,16 +22,16 @@ function pickupSort(a: RestaurantOrder, b: RestaurantOrder) {
 function QueueRow({ order, actionLabel }: { order: RestaurantOrder; actionLabel: string }) {
   const items = order.order_items?.map(item => `${item.quantity}× ${item.menu_item?.name || 'Item'}`).join(', ') || 'Order details';
   return (
-    <Link to={`/restaurant/orders/${order.id}`} className="flex items-center gap-3 border-t px-4 py-3 first:border-t-0 hover:bg-muted/50">
+    <Link to={`/restaurant/orders/${order.id}`} className="flex flex-wrap items-center gap-3 border-t px-4 py-3 first:border-t-0 hover:bg-muted/50">
       <div className="w-20 shrink-0">
         <p className="text-xs font-bold text-foreground">
           {order.pickup_time ? format(new Date(order.pickup_time), 'h:mm a') : 'ASAP'}
         </p>
         <p className="text-[10px] text-muted-foreground">Pickup</p>
       </div>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40">
         <p className="text-sm font-semibold">#{order.id.slice(-6).toUpperCase()}</p>
-        <p className="truncate text-xs text-muted-foreground">{items}</p>
+        <div className="mt-2"><OrderItemList items={order.order_items} /></div>
       </div>
       <Badge variant="secondary" className="shrink-0">{actionLabel}</Badge>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />

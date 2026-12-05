@@ -6,6 +6,9 @@ import { Separator } from '@/components/ui/separator';
 import { lineKeyOf, useCart } from '@/contexts/CartContext';
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingCart, Store, Coins, Clock3 } from 'lucide-react';
 import { useAvailablePickupWindows } from '@/hooks/useAvailablePickupWindows';
+import { ProductImage } from '@/components/customer/ProductImage';
+import { useMenuItems } from '@/hooks/useRestaurants';
+import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { cn } from '@/lib/utils';
 
 export default function Cart() {
@@ -23,6 +26,8 @@ export default function Cart() {
     setSelectedPickupTime,
   } = useCart();
 
+  useMenuCatalogueRealtime(restaurantId ?? undefined);
+  const { data: catalogue } = useMenuItems(restaurantId ?? '');
   const platformFee = 3;
   const grandTotal = totalAmount + platformFee;
   const estimatedPoints = Math.round(totalAmount * 0.03);
@@ -100,21 +105,23 @@ export default function Cart() {
         </div>
 
         {/* Items */}
-        <div className="bg-card rounded-2xl border border-border divide-y divide-border">
+        <div className="divide-y divide-border border-y">
           {items.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-3 p-4">
+            <div key={item.id} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 py-4">
+              <Link to={`/customer/restaurant/${restaurantId}?product=${item.menuItemId}`}><ProductImage src={catalogue?.find(p => p.id === item.menuItemId)?.image_url ?? item.imageUrl} name={item.name} className="h-12 w-12" /></Link>
               <div className="flex-1 min-w-0">
-                <h4 className="font-medium text-sm truncate">{item.name}{item.optionLabel ? ` · ${item.optionLabel}` : ''}</h4>
+                <Link to={`/customer/restaurant/${restaurantId}?product=${item.menuItemId}`} className="break-words text-sm font-medium">{item.name}</Link>
+                {item.optionLabel && <p className="break-words text-xs text-muted-foreground">{item.optionLabel}</p>}
                 <p className="text-xs text-muted-foreground">
-                  ₹{item.price} each · ~{item.preparationTimeMinutes || 10} min
+                  ₹{item.price.toFixed(2)} each · {item.preparationTimeMinutes > 0 ? `~${item.preparationTimeMinutes} min` : 'Ready to pick'}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 bg-primary/10 rounded-lg px-1">
+              <div className="col-start-2 row-start-2 flex w-fit items-center gap-1.5 bg-primary/10 rounded-lg px-1">
                 <Button
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7 text-primary hover:bg-primary/20"
-                  onClick={() => updateQuantity(lineKeyOf(item), item.quantity - 1)}
+                  aria-label={`Decrease ${item.name} quantity`} onClick={() => updateQuantity(lineKeyOf(item), item.quantity - 1)}
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </Button>
@@ -123,18 +130,18 @@ export default function Cart() {
                   size="icon"
                   variant="ghost"
                   className="h-7 w-7 text-primary hover:bg-primary/20"
-                  onClick={() => updateQuantity(lineKeyOf(item), item.quantity + 1)}
+                  aria-label={`Increase ${item.name} quantity`} onClick={() => updateQuantity(lineKeyOf(item), item.quantity + 1)}
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </Button>
               </div>
-              <span className="w-16 text-right font-semibold text-sm">₹{(item.price * item.quantity).toFixed(0)}</span>
+              <span className="col-start-3 row-start-1 text-right font-semibold text-sm">₹{(item.price * item.quantity).toFixed(2)}</span>
             </div>
           ))}
         </div>
 
         {/* Pickup windows */}
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <div className="border-y border-primary/25 py-5 space-y-3">
           <div className="flex items-center gap-2">
             <Clock3 className="w-4 h-4 text-primary" />
             <h3 className="font-display font-semibold text-base">Pickup Window</h3>
@@ -144,14 +151,14 @@ export default function Cart() {
               <p className="text-xs text-muted-foreground">Earliest available</p>
               <p className="text-sm font-semibold text-primary">{earliest.label}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Based on {longestPreparationMinutes} min prep + {restaurantBufferMinutes} min kitchen buffer
+                {longestPreparationMinutes > 0 ? `Based on ${longestPreparationMinutes} min prep + ${restaurantBufferMinutes} min kitchen buffer` : 'Ready-to-pick items — no preparation or kitchen buffer'}
               </p>
             </div>
           )}
           {windows.length === 0 && (<p className="text-sm rounded-xl bg-muted p-3 text-muted-foreground">{ordersPaused ? 'This restaurant has paused new orders for a short while. Please check back soon.' : 'All pickup slots are full right now. Please check back in a few minutes.'}</p>)}
           <div className="grid grid-cols-2 gap-2">
             {windows.map((w) => (
-              <button
+              <Button variant="outline"
                 key={w.value}
                 onClick={() => setSelectedPickupTime(w.value)}
                 className={cn(
@@ -162,20 +169,20 @@ export default function Cart() {
                 )}
               >
                 {w.label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
         {/* Bill */}
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-2.5 text-sm">
+        <div className="border-t py-5 space-y-2.5 text-sm">
           <h3 className="font-display font-semibold text-base">Bill Details</h3>
-          <div className="flex justify-between"><span className="text-muted-foreground">Item Total</span><span>₹{totalAmount.toFixed(0)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Item Total</span><span>₹{totalAmount.toFixed(2)}</span></div>
           <div className="flex justify-between"><span className="text-muted-foreground">Platform Fee</span><span>₹{platformFee}</span></div>
           <Separator />
           <div className="flex justify-between font-bold text-lg">
             <span>Grand Total</span>
-            <span className="text-primary">₹{grandTotal.toFixed(0)}</span>
+            <span className="text-primary">₹{grandTotal.toFixed(2)}</span>
           </div>
         </div>
 
@@ -193,10 +200,10 @@ export default function Cart() {
         )}
 
         {/* Checkout button */}
-        <div className="fixed bottom-16 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40 bg-background/80 backdrop-blur-sm">
+        <div className="fixed bottom-24 md:bottom-4 left-0 right-0 p-4 md:left-64 z-40 bg-background/80 backdrop-blur-sm">
           <Link to="/customer/checkout">
-            <Button className="w-full h-14 text-base rounded-2xl shadow-xl" disabled={!selectedPickupTime}>
-              Proceed to Checkout • ₹{grandTotal.toFixed(0)}
+            <Button className="w-full h-14 text-base rounded-2xl shadow-xl" disabled={!selectedPickupTime || !windows.some(w => w.value === selectedPickupTime)}>
+              Proceed to Checkout • ₹{grandTotal.toFixed(2)}
             </Button>
           </Link>
         </div>

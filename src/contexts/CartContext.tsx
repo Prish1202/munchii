@@ -11,13 +11,14 @@ export interface CartItem {
   preparationTimeMinutes: number;
   restaurantBufferMinutes: number;
   optionLabel?: string | null;
+  imageUrl?: string | null;
 }
 
 interface CartContextType {
   items: CartItem[];
   restaurantId: string | null;
   restaurantName: string | null;
-  addItem: (item: Omit<CartItem, 'id' | 'quantity'>) => void;
+  addItem: (item: Omit<CartItem, 'id' | 'quantity'>, quantity?: number) => void;
   removeItem: (lineKey: string) => void;
   updateQuantity: (lineKey: string, quantity: number) => void;
   clearCart: () => void;
@@ -73,13 +74,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }));
   }, [items, restaurantId, restaurantName, restaurantBufferMinutes, selectedPickupTime]);
 
-  const addItem = (item: Omit<CartItem, 'id' | 'quantity'>) => {
+  const addItem = (item: Omit<CartItem, 'id' | 'quantity'>, quantity = 1) => {
+    const count = Number.isFinite(quantity) ? Math.max(1, Math.floor(quantity)) : 1;
     // If adding from a different restaurant, clear the cart first
     if (restaurantId && restaurantId !== item.restaurantId) {
       setItems([{
         ...item,
         id: crypto.randomUUID(),
-        quantity: 1,
+        quantity: count,
       }]);
       setRestaurantId(item.restaurantId);
       setRestaurantName(item.restaurantName);
@@ -94,11 +96,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (existing) {
         return prev.map(i => 
           lineKeyOf(i) === key 
-            ? { ...i, quantity: i.quantity + 1 }
+            ? { ...i, quantity: i.quantity + count }
             : i
         );
       }
-      return [...prev, { ...item, id: crypto.randomUUID(), quantity: 1 }];
+      return [...prev, { ...item, id: crypto.randomUUID(), quantity: count }];
     });
 
     if (!restaurantId) {
@@ -123,6 +125,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const updateQuantity = (menuItemId: string, quantity: number) => {
+    setSelectedPickupTime(null);
     if (quantity <= 0) {
       removeItem(menuItemId);
       return;
