@@ -133,6 +133,8 @@ export type Database = {
           quantity_options: NonNullable<Json>
           quantity_type: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
+          search_document: string
+          search_tags: string[]
           updated_at: string
         }
         ComputedFields: never
@@ -151,6 +153,8 @@ export type Database = {
           quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
+          search_document?: string
+          search_tags?: string[]
           updated_at?: string
         }
         Update: {
@@ -168,6 +172,8 @@ export type Database = {
           quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id?: string
+          search_document?: string
+          search_tags?: string[]
           updated_at?: string
         }
         Relationships: [
@@ -886,6 +892,25 @@ export type Database = {
         }
         Relationships: []
       }
+      search_synonyms: {
+        Row: {
+          canonical: string
+          created_at: string
+          term: string
+        }
+        ComputedFields: never
+        Insert: {
+          canonical: string
+          created_at?: string
+          term: string
+        }
+        Update: {
+          canonical?: string
+          created_at?: string
+          term?: string
+        }
+        Relationships: []
+      }
       transfer_rate_limits: {
         Row: {
           id: string
@@ -1135,6 +1160,15 @@ export type Database = {
         Returns: boolean
       }
       is_username_available: { Args: { _username: string }; Returns: boolean }
+      menu_item_search_document: {
+        Args: {
+          _description: string
+          _name: string
+          _options: Json
+          _tags: string[]
+        }
+        Returns: string
+      }
       outlet_accepts_pickup: {
         Args: { _pickup: string; _restaurant_id: string }
         Returns: boolean
@@ -1151,6 +1185,21 @@ export type Database = {
           id: string
           name: string
           username: string
+        }[]
+      }
+      smart_food_search: {
+        Args: {
+          _limit?: number
+          _offset?: number
+          _q: string
+          _restaurant_id: string
+        }
+        Returns: {
+          corrected_query: string
+          item_id: string
+          match_type: string
+          score: number
+          total_count: number
         }[]
       }
       transfer_coins: {
