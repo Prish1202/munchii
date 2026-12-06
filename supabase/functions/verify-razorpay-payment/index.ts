@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     let isValid = false;
 
     // Recovery mode: the app lost the checkout callback (e.g. returning from a UPI app).
-    // Ask Razorpay directly whether this order has a captured/authorized payment.
+    // Ask Razorpay directly whether this order has a captured payment.
     if (checkOrderId && !razorpay_payment_id) {
       const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const { data: own } = await admin.from("orders").select("customer_id, status").eq("id", checkOrderId).maybeSingle();
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
         const res = await fetch(`https://api.razorpay.com/v1/orders/${r.razorpay_order_id}/payments`, { headers: { Authorization: auth } });
         if (!res.ok) continue;
         const list = await res.json();
-        const p = (list.items ?? []).find((x: any) => x.status === "captured" || x.status === "authorized");
+        const p = (list.items ?? []).find((x: any) => x.status === "captured");
         if (p) {
           razorpay_order_id = r.razorpay_order_id;
           razorpay_payment_id = p.id;

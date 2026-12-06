@@ -24,6 +24,17 @@ const SUPABASE_ANON_KEY =
 const ALLOWED_READ_PREFIXES = ['u/']
 const UNSAFE_TYPES = /(html|javascript|ecmascript|svg|xml)/i
 
+// Only real raster images may be stored; detect the type from the file bytes.
+function sniffImageType(buf: ArrayBuffer): string | null {
+  const b = new Uint8Array(buf.slice(0, 12))
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg'
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png'
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif'
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp'
+  return null
+}
+
 function isSafePath(p: string) {
   return !!p && p.length < 512 && !p.includes('..') && !p.startsWith('/') && !p.includes('\\') &&
     /^[A-Za-z0-9._\-\/]+$/.test(p)
@@ -166,6 +177,12 @@ async function proxyDownload(req: Request, filePath: string) {
   if (!upstream.ok && upstream.status !== 206) {
     return json({ error: 'Not found' }, 404)
   }
+  // Only public app images are served; any other stored file stays private.
+  const upType = (upstream.headers.get('content-type') || '').toLowerCase()
+  if (!/^image\/(jpeg|png|webp|gif)\b/.test(upType)) {
+    await upstream.body?.cancel()
+    return json({ error: 'Not found' }, 404)
+  }
 
   const out = new Headers(corsHeaders)
   for (const h of [
@@ -232,12 +249,8 @@ Deno.serve(async (req) => {
       if (buf.byteLength > MAX_UPLOAD_BYTES) return json({ error: 'File too large (max 50 MB)' }, 413)
       if (!buf.byteLength) return json({ error: 'Empty file body' }, 400)
 
-      let ct =
-        req.headers.get('x-b2-content-type') ||
-        req.headers.get('content-type') ||
-        'application/octet-stream'
-      // Never store content that browsers could execute as a web page/script.
-      if (UNSAFE_TYPES.test(ct) || !/^[\w.+-]+\/[\w.+-]+$/.test(ct)) ct = 'application/octet-stream'
+      const ct = sniffImageType(buf)
+      if (!ct) return json({ error: 'Only JPEG, PNG, WebP or GIF images can be uploaded' }, 415)
 
       const safePath = confinePath(user.id, headerPath)
       const publicUrl = await uploadToB2(safePath, ct, buf)
