@@ -72,7 +72,7 @@ serve(async (req) => {
     // Find recipient
     const { data: recipient, error: recipErr } = await adminClient
       .from("profiles")
-      .select("id, name, username")
+      .select("id")
       .ilike("username", cleanUsername)
       .maybeSingle();
 
@@ -102,8 +102,7 @@ serve(async (req) => {
 
     return json({
       success: true,
-      message: `Sent ${coins} coins to @${recipient.username || recipient.name}`,
-      recipientName: recipient.name,
+      message: `Sent ${coins} coins to @${cleanUsername}`,
     });
   } catch (err) {
     console.error("Transfer error:", err);
