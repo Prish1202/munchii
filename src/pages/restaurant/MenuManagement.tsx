@@ -55,7 +55,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
   const deleteCategory = useDeleteMenuCategory();
   
   const [isAddOpen, setIsAddOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<{ id: string; name: string; price: number; description?: string; discount_percent?: number; image_url?: string; category_id?: string | null; preparation_time_minutes?: number; opts: ProductOptionsValue } | null>(null);
+  const [editingItem, setEditingItem] = useState<{ id: string; name: string; price: number; description?: string; discount_percent?: number; image_url?: string; category_id?: string | null; preparation_time_minutes?: number; tags?: string; opts: ProductOptionsValue } | null>(null);
   const [newItem, setNewItem] = useState({ name: '', price: '', description: '', discount_percent: '', image_url: '', category_id: '', preparation_time_minutes: '10' });
   const grocery = isGrocery((restaurant as any)?.merchant_type);
   const terms = merchantTerms((restaurant as any)?.merchant_type);
@@ -135,6 +135,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
       category_id: editingItem.category_id,
       preparation_time_minutes: usesPrepTime(editingItem.opts.fulfillment_type) ? Math.min(180, Math.max(1, editingItem.preparation_time_minutes || 10)) : 1,
       ...cleanOptions(editingItem.opts),
+      search_tags: (editingItem.tags || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 40),
     } as any); } catch { return; }
     
     setEditingItem(null);
@@ -380,7 +381,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
 
                           <Dialog open={editingItem?.id === item.id} onOpenChange={(open) => !open && setEditingItem(null)}>
                             <DialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } })}>
+                              <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, tags: ((item as any).search_tags || []).join(', '), opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } })}>
                                 <Pencil className="w-4 h-4" />
                               </Button>
                             </DialogTrigger>
@@ -431,6 +432,11 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                                 <div className="space-y-2">
                                   <Label htmlFor="edit-desc">Description</Label>
                                   <Textarea id="edit-desc" value={editingItem?.description || ''} onChange={(e) => setEditingItem(prev => prev ? { ...prev, description: e.target.value } : null)} className="rounded-xl resize-none" rows={2} />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="edit-tags">Search tags <span className="text-muted-foreground text-xs">(comma separated)</span></Label>
+                                  <Input id="edit-tags" placeholder="e.g. pyaaz, kanda, प्याज" maxLength={1500} value={editingItem?.tags || ''} onChange={(e) => setEditingItem(prev => prev ? { ...prev, tags: e.target.value } : null)} className="rounded-xl" />
+                                  <p className="text-xs text-muted-foreground">Other names customers may type: Hindi, Hinglish, regional names or common misspellings.</p>
                                 </div>
                                 <div className="space-y-2">
                                   <Label htmlFor="edit-discount">Discount %</Label>

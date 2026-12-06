@@ -10,3 +10,4 @@
 
 - Customer product detail URLs use the existing outlet route with a product query parameter and shared live catalogue queries; variant labels remain the existing server-priced option_label, avoiding duplicate catalogues or schema changes.
 - Shopping and merchant order views share an image placeholder and order-line renderer; absent brand, add-on and instruction fields must not be fabricated or encoded into pricing labels.
+- Outlet catalogue search goes through the `smart_food_search` RPC (outlet-scoped, available items only) with product `search_tags` and the shared `search_synonyms` dictionary; the client only maps returned ids onto the already-loaded menu — keeps one catalogue and server-side ranking.

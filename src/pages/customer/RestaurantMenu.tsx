@@ -11,6 +11,7 @@ import { lineKeyOf, useCart } from '@/contexts/CartContext';
 import { isGrocery } from '@/lib/merchantTerms';
 import { useRestaurantRating } from '@/hooks/useReviews';
 import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
+import { useSmartSearch } from '@/hooks/useSmartSearch';
 import { OutletInfoDialog } from '@/components/customer/OutletInfoDialog';
 import { ArrowLeft, Info, MapPin, Plus, Minus, ShoppingCart, Star, Clock, Percent, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
 import { toast } from 'sonner';
@@ -77,6 +78,8 @@ export default function RestaurantMenu() {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const grocery = isGrocery((restaurant as any)?.merchant_type);
+  const smart = useSmartSearch(id, search);
+  const searching = !!search.trim();
 
   useEffect(() => {
     setActiveCategory('all');
@@ -112,10 +115,15 @@ export default function RestaurantMenu() {
   };
 
   const filteredAndSortedItems = useMemo(() => {
-    let items = menuItems?.filter(item =>
-      (activeCategory === 'all' || (activeCategory === 'uncategorized' ? !(item as any).category_id : (item as any).category_id === activeCategory)) &&
-      (!search.trim() || item.name.toLowerCase().includes(search.toLowerCase()))
-    ) || [];
+    const inCategory = (item: any) => activeCategory === 'all' || (activeCategory === 'uncategorized' ? !item.category_id : item.category_id === activeCategory);
+    let items: any[];
+    if (search.trim() && smart.data && !smart.isError) {
+      const byId = new Map((menuItems ?? []).map(m => [m.id, m]));
+      items = smart.data.map(h => byId.get(h.item_id)).filter((m): m is NonNullable<typeof m> => !!m && inCategory(m));
+    } else {
+      items = menuItems?.filter(item => inCategory(item) &&
+        (!search.trim() || item.name.toLowerCase().includes(search.trim().toLowerCase()))) || [];
+    }
 
     switch (sortBy) {
       case 'price_low':
@@ -132,7 +140,11 @@ export default function RestaurantMenu() {
         break;
     }
     return items;
-  }, [menuItems, activeCategory, search, sortBy]);
+  }, [menuItems, activeCategory, search, sortBy, smart.data, smart.isError]);
+  const smartHits = searching ? smart.data ?? [] : [];
+  const correctedQuery = smartHits[0]?.corrected_query;
+  const onlyAlternatives = smartHits.length > 0 && smartHits.every(h => h.match_type === 'corrected' || h.match_type === 'similar');
+  const showCorrection = !!correctedQuery && correctedQuery !== search.trim().toLowerCase() && onlyAlternatives;
 
   const groceryCategories = useMemo(() => {
     const grouped = (categories ?? []).map(category => ({
@@ -224,7 +236,8 @@ export default function RestaurantMenu() {
           <div className="relative flex-1 max-w-[200px]">
             <input
               type="text"
-              placeholder={grocery ? 'Search products...' : 'Search items...'}
+              placeholder={grocery ? 'Search products, brands, 500g…' : 'Search dishes…'}
+              aria-label="Search this outlet"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-3 pr-3 py-1.5 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
@@ -252,6 +265,14 @@ export default function RestaurantMenu() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+
+        {searching && (
+          <div className="-mt-2 mb-3 min-h-5 text-xs text-muted-foreground" aria-live="polite">
+            {smart.isPending ? 'Searching…'
+              : showCorrection ? <>Showing results for <span className="font-semibold text-foreground">“{correctedQuery}”</span></>
+              : filteredAndSortedItems.length > 0 ? `${filteredAndSortedItems.length} ${filteredAndSortedItems.length === 1 ? 'match' : 'matches'}` : null}
+          </div>
+        )}
 
         {/* Category filter */}
         {!grocery && categories && categories.length > 0 && (
@@ -318,7 +339,19 @@ export default function RestaurantMenu() {
           </div>
         ) : filteredAndSortedItems.length === 0 ? (
           <div className="text-center py-12 bg-card rounded-2xl border border-border">
-            <p className="text-muted-foreground">{search ? 'No items match your search.' : 'No menu items available right now.'}</p>
+            {searching && smart.isPending ? <p className="text-muted-foreground">Searching…</p> : searching ? (
+              <div className="space-y-3 px-4">
+                <p className="font-medium">No matches for “{search.trim()}”</p>
+                <p className="text-sm text-muted-foreground">Try another spelling, a brand name, a pack size like 500g, or a Hindi/Hinglish name.</p>
+                {(categories ?? []).length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2 pt-1">
+                    {(categories ?? []).slice(0, 6).map(c => (
+                      <Button key={c.id} variant="outline" size="sm" className="rounded-full" onClick={() => { setSearch(''); setActiveCategory(c.id); }}>Browse {c.name}</Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : <p className="text-muted-foreground">No menu items available right now.</p>}
           </div>
         ) : (
           <div className={grocery ? 'grid grid-cols-2 gap-3' : 'space-y-6'} aria-label={grocery ? 'Products' : 'Food menu'}>
