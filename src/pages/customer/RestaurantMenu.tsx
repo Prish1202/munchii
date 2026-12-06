@@ -148,7 +148,7 @@ export default function RestaurantMenu() {
   const selectedCategoryName = activeCategory === 'uncategorized'
     ? 'More products'
     : categories?.find(category => category.id === activeCategory)?.name;
-  const showGroceryCategories = grocery && !search.trim();
+  const showGroceryCategories = grocery && activeCategory === 'all' && !search.trim();
   const foodSections = activeCategory === 'all' && !search.trim()
     ? [...(categories ?? []).map(c => ({ id: c.id, name: c.name, products: filteredAndSortedItems.filter(i => i.category_id === c.id) })), { id: 'other', name: 'More items', products: filteredAndSortedItems.filter(i => !i.category_id) }].filter(c => c.products.length > 0)
     : [{ id: activeCategory, name: selectedCategoryName || 'Menu', products: filteredAndSortedItems }];
@@ -220,7 +220,7 @@ export default function RestaurantMenu() {
 
         {/* Menu header with search + filter */}
         <div className="flex items-center gap-2 mb-4">
-          <h2 className="font-display font-semibold text-lg flex-1">{grocery ? (selectedCategoryName || 'Shop by category') : 'Menu'}</h2>
+          {grocery && activeCategory !== 'all' ? <div className="flex-1" /> : <h2 className="font-display font-semibold text-lg flex-1">{grocery ? (search.trim() ? 'Search results' : 'Shop by Category') : 'Menu'}</h2>}
           <div className="relative flex-1 max-w-[200px]">
             <input
               type="text"
@@ -275,11 +275,14 @@ export default function RestaurantMenu() {
         )}
 
         {grocery && activeCategory !== 'all' && (
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <Button variant="ghost" size="sm" className="-ml-2" onClick={() => setActiveCategory('all')}>
-              <ArrowLeft className="mr-1.5 h-4 w-4" />All categories
+          <div className="mb-4">
+            <Button variant="ghost" size="sm" className="-ml-2 text-primary" onClick={() => { setActiveCategory('all'); window.scrollTo({ top: 0 }); }}>
+              <ArrowLeft className="mr-1.5 h-4 w-4" />All Categories
             </Button>
-            <span className="text-xs text-muted-foreground">{filteredAndSortedItems.length} products</span>
+            <div className="mt-1 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-lg font-semibold">{selectedCategoryName || 'Products'}</h2>
+              <span className="shrink-0 text-xs text-muted-foreground">{filteredAndSortedItems.length} {filteredAndSortedItems.length === 1 ? 'product' : 'products'}</span>
+            </div>
           </div>
         )}
 
@@ -291,8 +294,7 @@ export default function RestaurantMenu() {
                   key={category.id}
                   type="button"
                   variant="outline"
-                  onClick={() => setActiveCategory(activeCategory === category.id ? 'all' : category.id)}
-                  aria-pressed={activeCategory === category.id}
+                  onClick={() => { setActiveCategory(category.id); window.scrollTo({ top: 0 }); }}
                   className="h-auto min-h-28 min-w-0 flex-col items-stretch justify-start overflow-hidden rounded-lg bg-card p-3 text-left hover:border-primary hover:bg-card aria-pressed:border-primary aria-pressed:bg-primary/5"
                 >
                   <span className="mb-2 block whitespace-normal break-words text-sm font-medium text-foreground">{category.name}</span>
@@ -308,7 +310,7 @@ export default function RestaurantMenu() {
           </section>
         )}
 
-        {loadingMenu ? (
+        {showGroceryCategories && !loadingMenu ? null : loadingMenu ? (
           <div className="space-y-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-28 w-full rounded-xl" />
