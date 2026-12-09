@@ -20,9 +20,9 @@ export default function RestaurantSignup() {
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [area, setArea] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
+  const [area] = useState('');
+  const [city] = useState('');
+  const [state] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [consent, setConsent] = useState({ commercial: false, platform: false });
   const [openDoc, setOpenDoc] = useState<AgreementId | null>(null);
@@ -115,20 +115,6 @@ export default function RestaurantSignup() {
               <div className="space-y-2">
                 <Label htmlFor="signup-phone">Contact Number</Label>
                 <Input id="signup-phone" type="tel" placeholder="+91 9876543210" value={phone} onChange={(e) => setPhone(e.target.value)} required className="bg-background rounded-xl" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="signup-area">Area / Locality <span className="text-destructive">*</span></Label>
-                <Input id="signup-area" type="text" placeholder="e.g. Andheri West" value={area} onChange={(e) => setArea(e.target.value)} required className="bg-background rounded-xl" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-city">City <span className="text-destructive">*</span></Label>
-                  <Input id="signup-city" type="text" placeholder="e.g. Mumbai" value={city} onChange={(e) => setCity(e.target.value)} required className="bg-background rounded-xl" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-state">State <span className="text-destructive">*</span></Label>
-                  <Input id="signup-state" type="text" placeholder="e.g. Maharashtra" value={state} onChange={(e) => setState(e.target.value)} required className="bg-background rounded-xl" />
-                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="signup-password">Password</Label>
