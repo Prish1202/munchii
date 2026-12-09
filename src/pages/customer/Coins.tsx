@@ -1,10 +1,11 @@
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { useWallet, useCoinTransactions } from '@/hooks/useWallet';
 import { CoinTransfer } from '@/components/customer/CoinTransfer';
-import { Sparkles, ArrowDownLeft, ArrowUpRight, Send, Info, Gift, ShoppingBag, Users } from 'lucide-react';
+import { ChevronDown, Sparkles, ArrowDownLeft, ArrowUpRight, Send, Info, Gift, ShoppingBag, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useInView } from 'framer-motion';
 
 function AnimatedCoinCount({ value }: { value: number }) {
@@ -29,9 +30,11 @@ export default function Coins() {
   const totalRedeemed = transactions?.filter(t => t.type === 'redeem').reduce((s, t) => s + t.coins, 0) || 0;
   const totalSent = transactions?.filter(t => t.type === 'transfer').reduce((s, t) => s + t.coins, 0) || 0;
   const balance = wallet?.total_coins || 0;
+  const [howOpen, setHowOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
-    <DashboardLayout>
+    <DashboardLayout headerLeft={<h1 className="font-display text-xl font-bold">Coins</h1>}>
       <div className="max-w-lg mx-auto pb-28 md:pb-6 space-y-5">
         <motion.div
           className="rounded-[2rem] gradient-primary p-6 text-primary-foreground shadow-soft relative overflow-hidden"
@@ -93,16 +96,19 @@ export default function Coins() {
         </motion.div>
 
         <motion.div
-          className="gradient-surface rounded-[1.7rem] border border-border p-4 space-y-3 shadow-soft"
+          className="gradient-surface rounded-[1.7rem] border border-border p-4 shadow-soft"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2 }}
         >
-          <div className="flex items-center gap-2">
+          <Collapsible open={howOpen} onOpenChange={setHowOpen}>
+          <CollapsibleTrigger className="flex w-full items-center gap-2 text-left">
             <Info className="w-4 h-4 text-primary" />
-            <h3 className="font-display font-bold text-sm">How Points Work</h3>
-          </div>
-          <div className="space-y-2.5">
+            <h3 className="flex-1 font-display font-bold text-sm">How Coins Work</h3>
+            <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform duration-200', howOpen && 'rotate-180')} />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
+          <div className="space-y-2.5 pt-3">
             {[
               { icon: ShoppingBag, color: 'text-accent', bg: 'bg-accent/10', title: 'Earn 3% on every order', desc: 'Points are credited automatically when your order is completed.' },
               { icon: Gift, color: 'text-primary', bg: 'bg-primary/10', title: 'Redeem on next order', desc: 'Use points to pay (1 pt = ₹1). Max 50% of order subtotal.' },
@@ -125,18 +131,25 @@ export default function Coins() {
               </motion.div>
             ))}
           </div>
+          </CollapsibleContent>
+          </Collapsible>
         </motion.div>
 
-        <div className="gradient-surface rounded-[1.7rem] border border-border p-4 space-y-2 shadow-soft">
-          <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-[0.18em]">Guidelines</h4>
-          <ul className="text-xs text-muted-foreground space-y-1.5">
+        <Collapsible open={guideOpen} onOpenChange={setGuideOpen} className="gradient-surface rounded-[1.7rem] border border-border p-4 shadow-soft">
+          <CollapsibleTrigger className="flex w-full items-center gap-2 text-left">
+            <h4 className="flex-1 text-xs font-bold text-muted-foreground uppercase tracking-[0.18em]">Guidelines</h4>
+            <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform duration-200', guideOpen && 'rotate-180')} />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
+          <ul className="text-xs text-muted-foreground space-y-1.5 pt-3">
             <li>• Points are for in-app use only — they cannot be withdrawn as cash.</li>
             <li>• Minimum 10 points per transfer to friends.</li>
             <li>• Max 10 transfers per hour to prevent misuse.</li>
             <li>• Points earned never expire.</li>
             <li>• Munchii reserves the right to modify the rewards program.</li>
           </ul>
-        </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         <section className="gradient-surface rounded-[1.7rem] border border-border p-4 space-y-3 shadow-soft">
           <div className="flex items-center justify-between gap-3">

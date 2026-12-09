@@ -67,9 +67,10 @@ const NAV_ITEMS: Record<UserRole, NavItem[]> = {
 
 interface DashboardLayoutProps {
   children: ReactNode;
+  headerLeft?: ReactNode;
 }
 
-export function DashboardLayout({ children }: DashboardLayoutProps) {
+export function DashboardLayout({ children, headerLeft }: DashboardLayoutProps) {
   const { user, logout } = useAuth();
   const { totalItems } = useCart();
   const { data: wallet } = useWallet();
@@ -112,9 +113,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
       <header className="sticky top-0 z-50 border-b border-border/80 glass-strong">
         <div className="container flex h-16 items-center justify-between gap-3">
-          <div aria-hidden="true" />
+          <div className="min-w-0 flex-1">{headerLeft}</div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {isCustomer && (
               <Link to="/customer/coins" className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-full bg-card border border-border shadow-soft mr-1">
                 <span className="w-7 h-7 rounded-full gradient-coin flex items-center justify-center glow-coin">

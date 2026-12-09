@@ -113,19 +113,17 @@ export default function CustomerDashboard() {
     localStorage.removeItem(CITY_PERSIST_KEY);
   };
 
-  return (
-    <DashboardLayout>
-      <div className="mx-auto max-w-4xl space-y-5 pb-24 md:pb-4">
+  const locationPicker = (
         <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
           <PopoverTrigger asChild>
             <button type="button" className="flex max-w-full items-start gap-2 text-left" aria-label="Change location">
-              <MapPin className="mt-0.5 h-6 w-6 shrink-0 fill-primary/15 text-primary" />
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 fill-primary/15 text-primary" />
               <span className="min-w-0">
-                <span className="flex items-center gap-1 font-display text-lg font-extrabold leading-tight">
+                <span className="flex items-center gap-1 font-display text-base font-bold leading-tight">
                   {useLive ? (savedAddresses.find(a => addressLabel === [a.house, a.area].filter(Boolean).join(', '))?.label || 'Current location') : selectedCity || 'Set location'}
-                  <ChevronDown className="h-5 w-5" />
+                  <ChevronDown className="h-4 w-4 shrink-0" />
                 </span>
-                <span className="block max-w-[70vw] truncate text-xs text-muted-foreground">
+                <span className="block max-w-[55vw] truncate sm:max-w-xs text-xs text-muted-foreground">
                   {isDetecting ? 'Detecting your location…' : useLive ? (addressLabel || 'Near you') : selectedCity ? 'Showing outlets in this city' : 'Allow location to see nearest outlets'}
                 </span>
               </span>
@@ -187,6 +185,11 @@ export default function CustomerDashboard() {
             </div>
           </PopoverContent>
         </Popover>
+  );
+
+  return (
+    <DashboardLayout headerLeft={locationPicker}>
+      <div className="mx-auto max-w-4xl space-y-5 pb-24 md:pb-4">
         <AddAddressDialog open={addOpen} onOpenChange={setAddOpen} onSaved={a => {
           clearCity();
           setManualLocation({ lat: a.latitude, lng: a.longitude }, [a.house, a.area].filter(Boolean).join(', '), a.city);
