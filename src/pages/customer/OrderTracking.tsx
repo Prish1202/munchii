@@ -311,34 +311,28 @@ export default function OrderTracking() {
         {!isCancelled && (
           <div className="bg-card rounded-2xl border border-border p-5">
             <h3 className="font-display font-semibold text-sm mb-5">Order Status</h3>
-            <div className="relative">
+            <div className="flex items-start">
               {steps.map((step, index) => {
                 const isCompleted = index <= currentStatusIndex;
                 const isCurrent = index === currentStatusIndex;
                 const isLast = index === steps.length - 1;
                 return (
-                  <div key={step.status} className="flex gap-4 relative">
-                    <div className="flex flex-col items-center">
-                      <div
-                        className={cn(
-                          'w-8 h-8 rounded-full flex items-center justify-center z-10 shrink-0',
-                          isCompleted ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                        )}
-                      >
-                        {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : step.icon}
-                      </div>
-                      {!isLast && (
-                        <div className={cn('w-0.5 h-8 my-1', isCompleted && index < currentStatusIndex ? 'bg-primary' : 'bg-border')} />
+                  <div key={step.status} className="relative flex min-w-0 flex-1 flex-col items-center text-center">
+                    {!isLast && (
+                      <div className={cn('absolute left-1/2 top-4 h-0.5 w-full', index < currentStatusIndex ? 'bg-primary' : 'bg-border')} />
+                    )}
+                    <div
+                      className={cn(
+                        'relative z-10 w-8 h-8 rounded-full flex items-center justify-center shrink-0',
+                        isCompleted ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                        isCurrent && 'ring-4 ring-primary/20'
                       )}
+                    >
+                      {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : step.icon}
                     </div>
-                    <div className="pt-1">
-                      <p className={cn('text-sm font-medium', isCompleted ? 'text-foreground' : 'text-muted-foreground')}>
-                        {step.label}
-                      </p>
-                      {isCurrent && !isCompleted && (
-                        <p className="text-xs text-primary animate-pulse mt-0.5">In progress…</p>
-                      )}
-                    </div>
+                    <p className={cn('mt-2 px-0.5 text-[11px] leading-tight font-medium', isCompleted ? 'text-foreground' : 'text-muted-foreground')}>
+                      {step.label}
+                    </p>
                   </div>
                 );
               })}

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -61,7 +61,7 @@ export default function OrderSuccess() {
       <div className="flex flex-col items-center justify-center py-16 px-6 text-center max-w-md mx-auto relative overflow-hidden">
         {/* Expanding circle wash */}
         <motion.div
-          className="absolute top-16 w-28 h-28 rounded-full bg-primary/15"
+          className="pointer-events-none absolute top-16 w-28 h-28 rounded-full bg-primary/15"
           initial={{ scale: 0, opacity: 1 }}
           animate={{ scale: 9, opacity: 0 }}
           transition={{ duration: 1.1, ease: 'easeOut', delay: 0.5 }}
@@ -74,7 +74,7 @@ export default function OrderSuccess() {
             return (
               <motion.span
                 key={i}
-                className="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-primary"
+                className="pointer-events-none absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full bg-primary"
                 initial={{ x: 0, y: 0, opacity: 0, scale: 0 }}
                 animate={{ x: Math.cos(a) * 80, y: Math.sin(a) * 80, opacity: [0, 1, 0], scale: [0, 1.2, 0.4] }}
                 transition={{ duration: 0.9, delay: 0.75, ease: 'easeOut' }}
@@ -142,14 +142,12 @@ export default function OrderSuccess() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.4 }}
         >
-          <Link to={`/customer/orders/${id}`} className="flex-1">
-            <Button className="w-full gap-2">
-              Track Order <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
-          <Link to="/customer" className="flex-1">
-            <Button variant="outline" className="w-full">Back to Home</Button>
-          </Link>
+          <Button className="relative z-10 flex-1 gap-2" onClick={() => navigate(`/customer/orders/${id}`)}>
+            Track Order <ArrowRight className="w-4 h-4" />
+          </Button>
+          <Button variant="outline" className="relative z-10 flex-1" onClick={() => navigate('/customer', { replace: true })}>
+            Back to Home
+          </Button>
         </motion.div>
       </div>
     </DashboardLayout>
