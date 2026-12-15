@@ -1,11 +1,11 @@
 import { useLayoutEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOptionalAuth } from '@/contexts/AuthContext';
 
 /** Scope typography at the document level so customer dialogs inherit it too. */
 export function CustomerTypography() {
   const { pathname, search } = useLocation();
-  const { user } = useAuth();
+  const user = useOptionalAuth()?.user ?? null;
   const requestedRole = new URLSearchParams(search).get('role');
   const isMerchantOrAdminRoute = /^\/(restaurant|admin|staff)(\/|$)/.test(pathname)
     || pathname === '/signup/restaurant'

@@ -13,7 +13,7 @@ interface AuthContextType extends AuthState {
   logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
@@ -203,4 +203,9 @@ export function useRequireAuth(allowedRoles?: UserRole[]) {
   }, [isLoading, isAuthenticated, user, allowedRoles, navigate]);
 
   return { user, isAuthenticated, isLoading };
+}
+
+/** Non-throwing variant for passive UI helpers that must never blank the app. */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
 }
