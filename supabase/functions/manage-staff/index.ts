@@ -18,9 +18,14 @@ Deno.serve(async (req) => {
     const owner = u?.user;
     if (!owner) return json({ error: "Please sign in again" }, 401);
 
+    const { data: roleRow } = await admin.from("user_roles")
+      .select("role").eq("user_id", owner.id).eq("role", "restaurant").maybeSingle();
+    if (!roleRow) return json({ error: "Only outlet owners can manage staff" }, 403);
+
     const { data: outlet } = await admin.from("restaurants")
-      .select("id, outlet_code").eq("owner_id", owner.id).maybeSingle();
+      .select("id, outlet_code, verification_status").eq("owner_id", owner.id).maybeSingle();
     if (!outlet?.outlet_code) return json({ error: "Only outlet owners can manage staff" }, 403);
+    if (outlet.verification_status !== "verified") return json({ error: "Your outlet must be approved before adding staff" }, 403);
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
