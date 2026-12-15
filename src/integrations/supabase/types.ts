@@ -316,6 +316,33 @@ export type Database = {
           },
         ]
       }
+      order_pickup_codes: {
+        Row: {
+          code: string
+          created_at: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          order_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_pickup_codes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_reviews: {
         Row: {
           created_at: string
