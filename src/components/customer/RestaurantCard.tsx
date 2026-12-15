@@ -1,26 +1,13 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Star, Clock, Coins, Navigation } from 'lucide-react';
+import { MapPin, Star, Clock, Coins, Navigation, Store } from 'lucide-react';
 import { formatDistance } from '@/lib/geo';
 import type { Restaurant } from '@/hooks/useRestaurants';
 import { resolveStorageUrl } from '@/lib/utils';
 import { outletClosedLabel } from '@/lib/outletHours';
 import { useRestaurantRating } from '@/hooks/useReviews';
 
-const FOOD_IMAGES = [
-  'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=300&fit=crop',
-];
-
 function getImageForRestaurant(restaurant: Restaurant & { photo_url?: string | null }) {
-  if (restaurant.photo_url) {
-    return resolveStorageUrl(restaurant.photo_url) || restaurant.photo_url;
-  }
-  const hash = restaurant.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  return FOOD_IMAGES[hash % FOOD_IMAGES.length];
+  return restaurant.photo_url ? resolveStorageUrl(restaurant.photo_url) || restaurant.photo_url : null;
 }
 
 function getPickupTime(restaurant: Restaurant) {
@@ -45,12 +32,19 @@ export function RestaurantCard({ restaurant, distanceKm }: RestaurantCardProps) 
     <Link to={`/customer/restaurant/${restaurant.id}`} className="block group">
       <div className={`gradient-surface rounded-[1.75rem] border border-border/80 overflow-hidden shadow-soft transition-all duration-300 ${closedLabel ? "grayscale opacity-60" : "group-hover:-translate-y-1.5 group-hover:shadow-xl"}`}>
         <div className="relative aspect-[16/10] overflow-hidden">
-          <img
-            src={image}
-            alt={restaurant.name}
-            className={`w-full h-full object-cover ${closedLabel ? "grayscale" : ""} group-hover:scale-105 transition-transform duration-500`}
-            loading="lazy"
-          />
+          {image ? (
+            <img
+              src={image}
+              alt={restaurant.name}
+              className={`w-full h-full object-cover ${closedLabel ? "grayscale" : ""} group-hover:scale-105 transition-transform duration-500`}
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-secondary text-muted-foreground">
+              <Store className="h-10 w-10" />
+              <span className="text-xs font-medium">Outlet photo coming soon</span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
           <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-background/35 to-transparent" />
 

@@ -18,3 +18,5 @@
 - [x] Add catalogue thumbnails and variants to cart, checkout and merchant orders without changing payment or database logic; absent brand, add-on and instruction fields remain unsupported rather than fabricated.
 - [x] Verify pickup timing, shopping interactions and mobile layouts with 10 passing tests and simulated browser checks.
 - [ ] Verify shopping and merchant order displays with real signed-in accounts and payments — blocked by externally managed sign-in access; simulated UI checks passed.
+- [x] Require an outlet photo/logo after approval and before going online; remove stock outlet image fallbacks. Approval starts offline; upload, online toggle and database guard verified with tests and simulated browser flow.
+- [x] Simplify merchant pause/resume controls with 30-minute, 1-hour and indefinite pauses; saving, feedback, resume and automatic timed state verified in the preview.

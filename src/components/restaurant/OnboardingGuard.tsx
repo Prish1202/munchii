@@ -2,7 +2,9 @@ import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useMyRestaurantFull } from '@/hooks/useRestaurantOnboarding';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { OutletPhotoUpload } from '@/components/restaurant/OutletPhotoUpload';
 import { Skeleton } from '@/components/ui/skeleton';
+import { needsOutletPhoto } from '@/lib/outletReadiness';
 
 interface OnboardingGuardProps {
   children: ReactNode;
@@ -34,6 +36,18 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const status = (restaurant as any)?.verification_status;
   if (!restaurant || (status && status !== 'verified')) {
     return <Navigate to="/restaurant/onboarding" replace />;
+  }
+
+  // Newly approved outlets start offline and complete their real photo first.
+  // Already-online outlets keep serving existing orders while they add a missing photo.
+  if (needsOutletPhoto(restaurant) && !restaurant.is_active && location.pathname !== '/restaurant/settings') {
+    return (
+      <DashboardLayout>
+        <div className="mx-auto max-w-lg py-4 sm:py-10">
+          <OutletPhotoUpload restaurant={restaurant} mode="prompt" />
+        </div>
+      </DashboardLayout>
+    );
   }
 
   return <>{children}</>;

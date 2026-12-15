@@ -1,4 +1,5 @@
 import { commissionFor } from '@/lib/fees';
+import { verificationChanges } from '@/lib/outletReadiness';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
@@ -278,10 +279,7 @@ export function useVerifyRestaurant() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ restaurantId, status }: { restaurantId: string; status: 'verified' | 'rejected' }) => {
-      const updates: any = { verification_status: status };
-      if (status === 'verified') {
-        updates.is_active = true;
-      }
+      const updates: any = verificationChanges(status);
       const { error } = await supabase
         .from('restaurants')
         .update(updates)

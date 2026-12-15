@@ -1,18 +1,17 @@
 import { OrderItemList } from '@/components/restaurant/OrderItemList';
 import { Link } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { AlertCircle, ChevronRight, Clock3, PackageCheck, ShoppingBag, Store } from 'lucide-react';
-import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { OutletPhotoUpload } from '@/components/restaurant/OutletPhotoUpload';
 import { PauseOrdersControl } from '@/components/restaurant/PickupCapacitySettings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRestaurantOrders, RestaurantOrder } from '@/hooks/useRestaurantOrders';
 import { useMyRestaurant } from '@/hooks/useMenuManagement';
-import { supabase } from '@/integrations/supabase/client';
 import { merchantTerms } from '@/lib/merchantTerms';
+import { needsOutletPhoto } from '@/lib/outletReadiness';
 import { formatPickupWindow } from '@/lib/pickupWindows';
 
 function pickupSort(a: RestaurantOrder, b: RestaurantOrder) {
@@ -40,7 +39,6 @@ function QueueRow({ order, actionLabel }: { order: RestaurantOrder; actionLabel:
 }
 
 export default function RestaurantDashboard() {
-  const queryClient = useQueryClient();
   const { data: restaurant, isLoading: loadingRestaurant } = useMyRestaurant();
   const { data: orders, isLoading: loadingOrders } = useRestaurantOrders();
 
@@ -61,11 +59,6 @@ export default function RestaurantDashboard() {
     );
   }
 
-  const updateRestaurant = async (patch: Record<string, unknown>) => {
-    const { error } = await supabase.from('restaurants').update(patch as any).eq('id', restaurant.id);
-    if (error) { toast.error('Could not update order status'); return; }
-    queryClient.invalidateQueries({ queryKey: ['my-restaurant'] });
-  };
   const terms = merchantTerms((restaurant as any).merchant_type);
   const now = Date.now();
   const startsNow = (order: RestaurantOrder) => !(order as any).prep_start_at || new Date((order as any).prep_start_at).getTime() <= now;
@@ -91,7 +84,9 @@ export default function RestaurantDashboard() {
           <p className="text-sm text-muted-foreground">Stay on top of every pickup.</p>
         </header>
 
-        <PauseOrdersControl restaurant={restaurant} update={updateRestaurant} />
+        {needsOutletPhoto(restaurant) && <OutletPhotoUpload restaurant={restaurant} mode="prompt" />}
+
+        <PauseOrdersControl restaurant={restaurant} />
 
         <div className="flex items-center divide-x rounded-lg border bg-card py-3">
           <div className="flex-1 px-4">

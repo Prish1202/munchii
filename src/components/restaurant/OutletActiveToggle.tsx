@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { useMyRestaurant } from '@/hooks/useMenuManagement';
 import { supabase } from '@/integrations/supabase/client';
+import { hasOutletPhoto } from '@/lib/outletReadiness';
 import { cn } from '@/lib/utils';
 
 export function OutletActiveToggle({ className }: { className?: string }) {
@@ -20,11 +21,14 @@ export function OutletActiveToggle({ className }: { className?: string }) {
       await queryClient.invalidateQueries({ queryKey: ['my-restaurant'] });
       toast.success(checked ? 'Outlet is now online' : 'Outlet is now offline');
     },
-    onError: () => toast.error('Could not update outlet status'),
+    onError: error => toast.error('Could not update outlet status', {
+      description: error instanceof Error ? error.message : 'Please try again.',
+    }),
   });
 
   if (!restaurant || (restaurant as any).verification_status !== 'verified') return null;
   const active = !!restaurant.is_active;
+  const photoReady = hasOutletPhoto(restaurant);
   const displayedActive = updateStatus.isPending && typeof updateStatus.variables === 'boolean'
     ? updateStatus.variables
     : active;
@@ -35,8 +39,14 @@ export function OutletActiveToggle({ className }: { className?: string }) {
       <span className="text-xs font-semibold">{displayedActive ? 'Outlet online' : 'Outlet offline'}</span>
       <Switch
         checked={displayedActive}
-        disabled={updateStatus.isPending}
-        onCheckedChange={checked => updateStatus.mutate(checked)}
+        disabled={updateStatus.isPending || (!active && !photoReady)}
+        onCheckedChange={checked => {
+          if (checked && !photoReady) {
+            toast.error('Add an outlet photo or logo before going online');
+            return;
+          }
+          updateStatus.mutate(checked);
+        }}
         aria-label="Outlet active"
       />
     </label>

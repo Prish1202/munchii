@@ -1,9 +1,6 @@
 import { OrderItemList } from '@/components/restaurant/OrderItemList';
 import { isGrocery } from '@/lib/merchantTerms';
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 import { PauseOrdersControl } from '@/components/restaurant/PickupCapacitySettings';
 import { Link } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -42,15 +39,8 @@ export default function RestaurantOrders() {
   const { data: orders, isLoading } = useRestaurantOrders();
   const updateStatus = useUpdateOrderStatus();
 
-  const queryClient = useQueryClient();
   const [, setTick] = useState(0);
   useEffect(() => { const id = setInterval(() => setTick(t => t + 1), 30_000); return () => clearInterval(id); }, []);
-  const updateRestaurant = async (patch: Record<string, unknown>) => {
-    if (!restaurant?.id) return;
-    const { error } = await supabase.from('restaurants').update(patch as any).eq('id', restaurant.id);
-    if (error) { toast.error('Could not update'); return; }
-    queryClient.invalidateQueries({ queryKey: ['my-restaurant'] });
-  };
   const byPickup = (a: RestaurantOrder, b: RestaurantOrder) =>
     new Date(a.pickup_time || a.created_at).getTime() - new Date(b.pickup_time || b.created_at).getTime();
   const nowMs = Date.now();
@@ -81,7 +71,7 @@ export default function RestaurantOrders() {
           <h1 className="text-2xl font-bold">Orders</h1>
           <p className="text-muted-foreground">Paid pickup orders, sorted by pickup time.</p>
         </div>
-        <PauseOrdersControl restaurant={restaurant} update={updateRestaurant} />
+        <PauseOrdersControl restaurant={restaurant} />
 
         {isLoading ? (
           <div className="space-y-4">

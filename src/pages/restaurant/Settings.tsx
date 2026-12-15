@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
-import { ArrowLeft, Camera, Clock, CreditCard, Loader2, LogOut, Moon, SlidersHorizontal, Store, Sun, UserRound } from 'lucide-react';
+import { ArrowLeft, Clock, CreditCard, LogOut, Moon, SlidersHorizontal, Store, Sun, UserRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { PickupCapacitySettings } from '@/components/restaurant/PickupCapacitySettings';
+import { OutletPhotoUpload } from '@/components/restaurant/OutletPhotoUpload';
+import { PauseOrdersControl, PickupCapacitySettings } from '@/components/restaurant/PickupCapacitySettings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { useB2Upload } from '@/hooks/useB2Upload';
 import { useMyRestaurant, useCreateRestaurant } from '@/hooks/useMenuManagement';
 import { useBankDetails, useOwnerDetails, useSaveBankDetails } from '@/hooks/useRestaurantOnboarding';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { merchantTerms } from '@/lib/merchantTerms';
+import { hasOutletPhoto } from '@/lib/outletReadiness';
 
 type Section = 'business' | 'ordering' | 'payments' | 'account';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
@@ -131,8 +132,6 @@ export default function RestaurantSettings() {
   const { data: owner } = useOwnerDetails();
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({ name: '', address: '' });
 
   const updateRestaurant = useMutation({
@@ -147,24 +146,6 @@ export default function RestaurantSettings() {
     },
     onError: () => toast.error('Failed to update settings'),
   });
-  const { upload: b2Upload } = useB2Upload();
-
-  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !restaurant) return;
-    if (file.size > 5 * 1024 * 1024) { toast.error('Image must be under 5MB'); return; }
-    setUploading(true);
-    try {
-      const result = await b2Upload(file, `restaurant-photos/${restaurant.id}`, { imagePurpose: 'outlet' });
-      if (!result) throw new Error('Upload failed');
-      await updateRestaurant.mutateAsync({ photo_url: result.publicUrl });
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Upload failed');
-    } finally {
-      setUploading(false);
-    }
-  };
-
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!formData.name.trim() || !formData.address.trim()) { toast.error('Please fill all fields'); return; }
@@ -191,6 +172,7 @@ export default function RestaurantSettings() {
   }
 
   const terms = merchantTerms((restaurant as any).merchant_type);
+  const photoReady = hasOutletPhoto(restaurant);
   const meta: Record<Section, { title: string; desc: string; icon: typeof Store }> = {
     business: { title: 'Business', desc: 'Outlet details, photo, visibility and operating hours', icon: Store },
     ordering: { title: 'Ordering & Pickup', desc: 'Pickup slots, capacity and order controls', icon: SlidersHorizontal },
@@ -212,15 +194,29 @@ export default function RestaurantSettings() {
         {section === 'business' && (
           <>
             <Card className="rounded-lg"><CardContent className="space-y-5 p-4">
-              <div className="flex items-center gap-4">
-                <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg border bg-muted">
-                  {restaurant.photo_url ? <img src={restaurant.photo_url} alt={restaurant.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Camera className="h-6 w-6 text-muted-foreground" /></div>}
-                </div>
-                <div><Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>{uploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Camera className="mr-2 h-4 w-4" />}Change photo</Button><input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} /></div>
-              </div>
+              <OutletPhotoUpload restaurant={restaurant} />
               <div className="space-y-2"><Label>{terms.business} name</Label><Input defaultValue={restaurant.name} onBlur={event => event.target.value !== restaurant.name && updateRestaurant.mutate({ name: event.target.value })} /></div>
               <div className="space-y-2"><Label>Address</Label><Input defaultValue={restaurant.address} onBlur={event => event.target.value !== restaurant.address && updateRestaurant.mutate({ address: event.target.value })} /></div>
-              <div className="flex items-center justify-between border-t pt-4"><div><p className="text-sm font-semibold">Outlet visible</p><p className="text-xs text-muted-foreground">{restaurant.is_active ? 'Customers can see and order' : 'Hidden from customers'}</p></div><Switch checked={restaurant.is_active} onCheckedChange={checked => updateRestaurant.mutate({ is_active: checked })} /></div>
+              <div className="flex items-center justify-between gap-4 border-t pt-4">
+                <div>
+                  <p className="text-sm font-semibold">Outlet online</p>
+                  <p className="text-xs text-muted-foreground">
+                    {restaurant.is_active ? 'Customers can see and order' : photoReady ? 'Hidden from customers' : 'Add a photo or logo before going online'}
+                  </p>
+                </div>
+                <Switch
+                  checked={restaurant.is_active}
+                  disabled={updateRestaurant.isPending || (!restaurant.is_active && !photoReady)}
+                  onCheckedChange={checked => {
+                    if (checked && !photoReady) {
+                      toast.error('Add an outlet photo or logo before going online');
+                      return;
+                    }
+                    updateRestaurant.mutate({ is_active: checked });
+                  }}
+                  aria-label="Outlet online"
+                />
+              </div>
             </CardContent></Card>
             <h2 className="flex items-center gap-2 pt-1 text-base font-bold"><Clock className="h-4 w-4 text-primary" />Operating hours</h2>
             <OperatingHours restaurant={restaurant} save={patch => updateRestaurant.mutate(patch)} />
@@ -230,6 +226,7 @@ export default function RestaurantSettings() {
         {section === 'ordering' && (
           <>
             <Card className="rounded-lg"><CardContent className="p-4"><div className="space-y-2"><Label>Preparation buffer (minutes)</Label><Input type="number" min={0} max={60} defaultValue={(restaurant as any).preparation_buffer_minutes ?? 5} onBlur={event => { const next = Math.min(60, Math.max(0, parseInt(event.target.value) || 0)); if (next !== ((restaurant as any).preparation_buffer_minutes ?? 5)) updateRestaurant.mutate({ preparation_buffer_minutes: next }); }} /><p className="text-xs text-muted-foreground">Extra time added when calculating pickup windows.</p></div></CardContent></Card>
+            <PauseOrdersControl restaurant={restaurant} />
             <PickupCapacitySettings restaurant={restaurant} update={patch => updateRestaurant.mutate(patch as any)} />
           </>
         )}
