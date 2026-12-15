@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.create_order_pickup_code() FROM PUBLIC, anon, authenticated;

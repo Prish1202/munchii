@@ -20,6 +20,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Search, ClipboardList, Edit, Eye } from 'lucide-react';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { usePickupCode } from '@/hooks/usePickupCode';
 
 type OrderStatus = 'pending_payment' | 'placed' | 'accepted' | 'preparing' | 'ready_for_pickup' | 'picked_up' | 'completed' | 'cancelled';
 
@@ -47,6 +48,7 @@ export default function AdminOrders() {
   const [editingOrder, setEditingOrder] = useState<{ id: string; status: OrderStatus } | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const viewingOrder = orders?.find(o => o.id === viewingId);
+  const { data: viewingPickupCode } = usePickupCode(viewingOrder?.id);
 
   const { data: viewingCustomer } = useQuery({
     queryKey: ['admin', 'order-customer', viewingOrder?.customer_id],
@@ -182,7 +184,7 @@ export default function AdminOrders() {
                     <div><span className="text-muted-foreground">Customer:</span> <span className="font-medium">{viewingCustomer?.name || viewingOrder.customer_id?.slice(0, 8) || '-'}</span></div>
                     <div><span className="text-muted-foreground">Pickup:</span> <span className="font-medium">{viewingOrder.pickup_time ? format(new Date(viewingOrder.pickup_time), 'dd MMM, HH:mm') : '-'}</span></div>
                     <div><span className="text-muted-foreground">Prep time:</span> <span className="font-medium">{viewingOrder.prep_minutes} min</span></div>
-                    <div><span className="text-muted-foreground">Pickup OTP:</span> <span className="font-mono font-medium">{viewingOrder.pickup_otp || '-'}</span></div>
+                    <div><span className="text-muted-foreground">Pickup OTP:</span> <span className="font-mono font-medium">{viewingPickupCode || '-'}</span></div>
                   </div>
 
                   <div className="space-y-2">

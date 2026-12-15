@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/customer/EmptyState';
 import { Package, Clock, Store, RotateCcw, KeyRound } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
+import { usePickupCode } from '@/hooks/usePickupCode';
 
 const STATUS_CONFIG: Record<OrderStatus, { label: string; className: string }> = {
   pending_payment: { label: 'Awaiting Payment', className: 'bg-secondary text-secondary-foreground' },
@@ -83,7 +84,10 @@ export default function Orders() {
   );
 }
 
-function OrderCard({ order, showReorder }: { order: any; showReorder?: boolean }) {
+function OrderCard({ order: rawOrder, showReorder }: { order: any; showReorder?: boolean }) {
+  const isOpen = !['completed', 'cancelled'].includes(rawOrder.status);
+  const { data: pickupCode } = usePickupCode(rawOrder.id, isOpen);
+  const order = { ...rawOrder, pickup_otp: pickupCode ?? null };
   const navigate = useNavigate();
   const { addItem, clearCart } = useCart();
   const statusConfig = STATUS_CONFIG[order.status as OrderStatus];
