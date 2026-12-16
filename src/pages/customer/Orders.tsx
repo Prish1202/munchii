@@ -10,10 +10,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCustomerOrders, OrderStatus, useOrderItems } from '@/hooks/useOrders';
 import { useCart } from '@/contexts/CartContext';
 import { EmptyState } from '@/components/customer/EmptyState';
-import { Package, Clock, Store, RotateCcw, KeyRound } from 'lucide-react';
+import { Package, Clock, Store, RotateCcw } from 'lucide-react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { toast } from 'sonner';
-import { usePickupCode } from '@/hooks/usePickupCode';
+import { PickupCodeDisplay } from '@/components/customer/PickupCodeDisplay';
 
 const STATUS_CONFIG: Record<OrderStatus, { label: string; className: string }> = {
   pending_payment: { label: 'Awaiting Payment', className: 'bg-secondary text-secondary-foreground' },
@@ -85,9 +85,7 @@ export default function Orders() {
 }
 
 function OrderCard({ order: rawOrder, showReorder }: { order: any; showReorder?: boolean }) {
-  const isOpen = !['completed', 'cancelled'].includes(rawOrder.status);
-  const { data: pickupCode } = usePickupCode(rawOrder.id, isOpen);
-  const order = { ...rawOrder, pickup_otp: pickupCode ?? null };
+  const order = rawOrder;
   const navigate = useNavigate();
   const { addItem, clearCart } = useCart();
   const statusConfig = STATUS_CONFIG[order.status as OrderStatus];
@@ -194,7 +192,7 @@ function OrderCard({ order: rawOrder, showReorder }: { order: any; showReorder?:
 
         {itemsText && <p className="text-xs text-muted-foreground line-clamp-2">{itemsText}</p>}
 
-        {isActive && (order.pickup_time || order.pickup_otp) && (
+        {isActive && order.status !== 'pending_payment' && (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-primary/5 px-3 py-2">
             {order.pickup_time ? (
               <div className="min-w-0">
@@ -202,12 +200,7 @@ function OrderCard({ order: rawOrder, showReorder }: { order: any; showReorder?:
                 <p className="text-sm font-semibold text-primary truncate">{format(new Date(order.pickup_time), 'd MMM')} · {formatPickupWindow(order.pickup_time)}</p>
               </div>
             ) : <span />}
-            {order.pickup_otp && (
-              <div className="text-right shrink-0">
-                <p className="text-[11px] text-muted-foreground flex items-center justify-end gap-1"><KeyRound className="w-3 h-3" /> Pickup OTP</p>
-                <p className="font-display text-lg font-bold tracking-[0.3em] text-foreground">{order.pickup_otp}</p>
-              </div>
-            )}
+            <PickupCodeDisplay orderId={order.id} compact />
           </div>
         )}
 

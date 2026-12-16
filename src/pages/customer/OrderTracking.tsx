@@ -1,4 +1,4 @@
-import { usePickupCode } from '@/hooks/usePickupCode';
+import { PickupCodeDisplay } from '@/components/customer/PickupCodeDisplay';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState, useEffect } from 'react';
@@ -32,7 +32,6 @@ import {
   Clock,
   Wifi,
   WifiOff,
-  KeyRound,
   XCircle,
   AlertTriangle,
   CreditCard,
@@ -94,7 +93,6 @@ export default function OrderTracking() {
   });
 
   const { data: orderItems } = useOrderItems(id!);
-  const { data: pickupCode } = usePickupCode(id);
 
   const handleOrderUpdate = useCallback((payload: any) => {
     queryClient.invalidateQueries({ queryKey: ['order', id] });
@@ -293,19 +291,8 @@ export default function OrderTracking() {
         )}
 
         {/* OTP Card */}
-        {!isCancelled && order.status !== 'completed' && pickupCode && (
-          <div className="bg-primary/5 border-2 border-primary/30 rounded-2xl p-5 text-center space-y-2">
-            <div className="flex items-center justify-center gap-2">
-              <KeyRound className="w-5 h-5 text-primary" />
-              <h3 className="font-display font-semibold text-sm text-primary">Pickup OTP</h3>
-            </div>
-            <p className="text-3xl font-display font-bold tracking-[0.3em] text-primary">
-              {pickupCode}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Share this code at the counter when you pick up your order
-            </p>
-          </div>
+        {!isCancelled && !isCompleted && !isPendingPayment && (
+          <PickupCodeDisplay orderId={order.id} />
         )}
 
 
