@@ -1,7 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.89.0'
 import { z } from 'npm:zod@3.25.76'
+import { corsHeaders as standardCorsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 
 const corsHeaders = {
+  ...standardCorsHeaders,
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
     'authorization, x-client-info, apikey, content-type, range, ' +

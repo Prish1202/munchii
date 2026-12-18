@@ -5,7 +5,7 @@ import { ProductPhotoInput } from '@/components/restaurant/ProductPhotoInput';
 import { ProductMetadataFields, emptyMetadata, metadataPayload, ProductMetadata } from '@/components/restaurant/ProductMetadataFields';
 import { cleanupProductPhoto } from '@/lib/productPhotoStorage';
 import { FULFILLMENT_LABELS, isGrocery, merchantTerms, QUANTITY_LABELS, usesPrepTime } from '@/lib/merchantTerms';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useB2Upload } from '@/hooks/useB2Upload';
 import { Link } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -70,6 +70,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
     else setEditingItem(prev => prev ? { ...prev, image_url: url } : null);
   };
   const cleanPending = () => { for (const url of pendingPhotos.current) void cleanupProductPhoto(url); pendingPhotos.current.clear(); };
+  useEffect(() => () => { for (const url of pendingPhotos.current) void cleanupProductPhoto(url); }, []);
   const [editingItem, setEditingItem] = useState<{ id: string; name: string; price: number; description?: string; discount_percent?: number; image_url?: string; category_id?: string | null; preparation_time_minutes?: number; tags?: string; opts: ProductOptionsValue } | null>(null);
   const [newItem, setNewItem] = useState({ name: '', price: '', description: '', discount_percent: '', image_url: '', category_id: '', preparation_time_minutes: '10' });
   const grocery = isGrocery((restaurant as any)?.merchant_type);
@@ -412,7 +413,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                             </DialogTrigger>
                             <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
                               <DialogHeader>
-                                <DialogTitle className="font-display">Edit Menu Item</DialogTitle>
+                                <DialogTitle className="font-display">{grocery ? 'Edit Product' : 'Edit Menu Item'}</DialogTitle>
                               </DialogHeader>
                               <form onSubmit={handleUpdateItem} className="space-y-4">
                                 <div className="space-y-2">

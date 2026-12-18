@@ -32,7 +32,7 @@ export function validateCatalogueRows(rows: CsvProduct[], categories: { id: stri
     const price = Number(v['selling price']);
     if (!decimal.test(v['selling price'] || '') || price <= 0 || price > 10000000) errors.push('Selling price must be positive with at most 2 decimals');
     if (v.mrp && (!decimal.test(v.mrp) || Number(v.mrp) < price || Number(v.mrp) > 10000000)) errors.push('MRP must be at least selling price, with at most 2 decimals');
-    if (v.quantity && (!/^\d+(\.\d+)?$/.test(v.quantity) || Number(v.quantity) <= 0 || !Number.isFinite(Number(v.quantity)))) errors.push('Quantity must be positive');
+    if (v.quantity && (!/^\d+(\.\d+)?$/.test(v.quantity) || Number(v.quantity) <= 0 || Number(v.quantity) > 10000000 || !Number.isFinite(Number(v.quantity)))) errors.push('Quantity must be positive (maximum 10000000)');
     if (v.stock && (!/^\d+$/.test(v.stock) || Number(v.stock) > 2147483647)) errors.push('Stock must be a non-negative whole number');
     if (v.availability && !truth.includes(normalize(v.availability)) && !falsity.includes(normalize(v.availability))) errors.push('Availability must be yes/no or true/false');
     if (v['image url']) { try { const url = new URL(v['image url']); if (url.protocol !== 'https:' || url.username || url.password || v['image url'].length > 2048) throw new Error(); } catch { errors.push('Image URL must be a valid HTTPS URL'); } }
