@@ -2,7 +2,7 @@ import Papa from 'papaparse';
 
 export const CSV_COLUMNS = ['product name', 'category', 'section', 'brand', 'description', 'selling price', 'MRP', 'unit', 'quantity', 'SKU', 'barcode', 'stock', 'availability', 'image URL'];
 export interface CsvProduct { id: string; line: number; values: Record<string, string>; errors: string[]; status?: 'imported' | 'error'; message?: string }
-export interface ExistingCsvProduct { name: string; sku?: string | null; barcode?: string | null }
+export interface ExistingCsvProduct { id?: string; name: string; sku?: string | null; barcode?: string | null }
 const normalize = (value: string) => value.trim().toLowerCase().replace(/[_-]/g, ' ').replace(/\s+/g, ' ');
 export const csvKey = (value: string) => normalize(value).replace(/^optional /, '');
 const truth = ['true', 'yes', '1', 'available'];
@@ -39,7 +39,7 @@ export function validateCatalogueRows(rows: CsvProduct[], categories: { id: stri
     for (const key of ['product name', 'sku', 'barcode']) {
       const value = normalize(v[key] || ''); if (!value) continue;
       if ((counts.get(`${key}:${value}`) || 0) > 1) errors.push(`Duplicate ${key} in CSV`);
-      if (existing.some(item => normalize((key === 'product name' ? item.name : item[key]) || '') === value)) errors.push(`Existing ${key}; product will not be overwritten`);
+      if (existing.some(item => item.id !== row.id && normalize((key === 'product name' ? item.name : item[key]) || '') === value)) errors.push(`Existing ${key}; product will not be overwritten`);
     }
     for (const [key, max] of [['section',120],['brand',120],['unit',40],['sku',120],['barcode',120],['description',5000]] as const) if ((v[key] || '').length > max) errors.push(`${key} exceeds ${max} characters`);
     return { ...row, errors };
@@ -50,7 +50,7 @@ export function csvPayload(row: CsvProduct, categories: { id: string; name: stri
   return { id: row.id, name: v['product name'], category_id: categories.find(c => normalize(c.name) === normalize(v.category))?.id,
     price: Number(v['selling price']), mrp: v.mrp ? Number(v.mrp) : null, quantity: v.quantity ? Number(v.quantity) : null,
     stock: v.stock ? Number(v.stock) : null, available: csvAvailable(v.availability || ''), image_url: v['image url'] || null,
-    ...Object.fromEntries(['section','brand','description','unit','sku','barcode'].map(key => [key, v[key] || null])) };
+    section: v.section || null, brand: v.brand || null, description: v.description || null, unit: v.unit || null, sku: v.sku || null, barcode: v.barcode || null };
 }
 export function csvText(data: string[][]) {
   // Neutralize spreadsheet formula injection in templates and downloadable reports.

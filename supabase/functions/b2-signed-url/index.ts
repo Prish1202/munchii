@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.89.0'
+import { z } from 'npm:zod@3.25.76'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,9 @@ function sniffImageType(buf: ArrayBuffer): string | null {
   if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif'
   if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
       b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp'
+  const brands = new Uint8Array(buf.slice(0, 32))
+  if (String.fromCharCode(...brands.slice(4, 8)) === 'ftyp' &&
+      /avif|avis/.test(String.fromCharCode(...brands.slice(8)))) return 'image/avif'
   return null
 }
 
@@ -179,7 +183,7 @@ async function proxyDownload(req: Request, filePath: string) {
   }
   // Only public app images are served; any other stored file stays private.
   const upType = (upstream.headers.get('content-type') || '').toLowerCase()
-  if (!/^image\/(jpeg|png|webp|gif)\b/.test(upType)) {
+  if (!/^image\/(jpeg|png|webp|gif|avif)\b/.test(upType)) {
     await upstream.body?.cancel()
     return json({ error: 'Not found' }, 404)
   }
@@ -250,7 +254,7 @@ Deno.serve(async (req) => {
       if (!buf.byteLength) return json({ error: 'Empty file body' }, 400)
 
       const ct = sniffImageType(buf)
-      if (!ct) return json({ error: 'Only JPEG, PNG, WebP or GIF images can be uploaded' }, 415)
+      if (!ct) return json({ error: 'Only JPEG, PNG, WebP, AVIF or GIF images can be uploaded' }, 415)
 
       const safePath = confinePath(user.id, headerPath)
       const publicUrl = await uploadToB2(safePath, ct, buf)
@@ -262,6 +266,34 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Unauthorized' }, 401)
 
     const body = await req.json().catch(() => null)
+    if (body?.action === 'delete-product-photo') {
+      const parsed = z.object({ action: z.literal('delete-product-photo'), filePath: z.string().max(511) }).strict().safeParse(body)
+      if (!parsed.success) return json({ error: 'Invalid product photo cleanup request' }, 400)
+      const filePath = parsed.data.filePath
+      if (!isSafePath(filePath) || !filePath.startsWith(`u/${user.id}/menu-images/`)) return json({ error: 'Photo does not belong to this uploader' }, 403)
+      const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: req.headers.get('Authorization')! } } })
+      const { data: eligible, error: eligibilityError } = await sb.rpc('can_cleanup_product_photo', { _file_path: filePath })
+      if (eligibilityError) return json({ error: 'Could not confirm photo is unused' }, 409)
+      if (!eligible) return json({ deleted: false, message: 'Photo is still linked or is not a generated product photo' })
+      const auth = await getB2Auth()
+      const bucketId = await getBucketId()
+      const list = await fetch(`${auth.apiUrl}/b2api/v2/b2_list_file_versions`, {
+        method: 'POST', headers: { Authorization: auth.authToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bucketId, prefix: filePath, maxFileCount: 100 }),
+      })
+      if (!list.ok) return json({ error: 'Photo cleanup is unavailable; saved product is unchanged' }, 502)
+      const versions = await list.json()
+      if (versions.nextFileName === filePath) return json({ error: 'Too many photo versions; cleanup was skipped' }, 409)
+      for (const version of versions.files || []) {
+        if (version.fileName !== filePath || version.action !== 'upload') continue
+        const deletion = await fetch(`${auth.apiUrl}/b2api/v2/b2_delete_file_version`, {
+          method: 'POST', headers: { Authorization: auth.authToken, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: filePath, fileId: version.fileId }),
+        })
+        if (!deletion.ok) return json({ error: 'Photo cleanup failed; saved product is unchanged' }, 502)
+      }
+      return json({ deleted: true })
+    }
     if (body?.action === 'upload' && body.filePath && body.contentType) {
       return json({ publicUrl: proxyUrl(body.filePath), filePath: body.filePath, contentType: body.contentType })
     }

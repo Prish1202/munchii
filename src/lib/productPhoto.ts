@@ -1,4 +1,5 @@
 import model from '@/assets/catalogue/u2netp.onnx.asset.json';
+import wasm from '@/assets/catalogue/ort-wasm-simd-threaded.wasm.asset.json';
 import { optimizeImageForUpload } from '@/lib/mediaProcessing';
 
 export function centeredProductRect(width: number, height: number) {
@@ -31,12 +32,10 @@ export async function processProductPhoto(file: File, status: (message: string) 
   const ctx = source.getContext('2d'); if (!ctx) { bitmap.close(); throw new Error('Photo processing is not supported on this device.'); }
   ctx.drawImage(bitmap,0,0,source.width,source.height); bitmap.close();
   status('Loading on-device background removal…');
-  const [{ remove, newSession, rembgConfig }, ort, wasm, wasmModule] = await Promise.all([
+  const [{ remove, newSession, rembgConfig }, ort] = await Promise.all([
     import('@bunnio/rembg-web'), import('onnxruntime-web'),
-    import('onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url'),
-    import('onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url'),
   ]);
-  ort.env.wasm.wasmPaths = { wasm: new URL(wasm.default, location.href).href, mjs: new URL(wasmModule.default, location.href).href };
+  ort.env.wasm.wasmPaths = { wasm: new URL(wasm.url, location.href).href, mjs: new URL('/vendor/onnx/ort-wasm-simd-threaded.mjs', location.href).href };
   rembgConfig.setCustomModelPath('u2netp', new URL(model.url, location.href).href);
   const session = await newSession('u2netp', undefined, { numThreads: 1, proxy: false, executionProviders: ['wasm'], preferWebGPU: false, preferWebNN: false, onProgress: info => status(`Preparing removal · ${Math.round(info.progress)}%`) });
   const cutout = await remove(source, { session, onProgress: info => status(`Removing background · ${Math.round(info.progress)}%`) });

@@ -12,14 +12,14 @@ export function BulkCsvImport({ restaurantId, categories }: { restaurantId: stri
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const [progress, setProgress] = useState('');
-  const [existing, setExisting] = useState<{ name: string; sku?: string; barcode?: string }[]>([]);
+  const [existing, setExisting] = useState<{ id?: string; name: string; sku?: string; barcode?: string }[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const queryClient = useQueryClient();
   const loadExisting = async () => {
     const all: typeof existing = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await supabase.from('menu_items').select('name,sku,barcode').eq('restaurant_id', restaurantId).order('id').range(offset, offset + 499);
+      const { data, error } = await supabase.from('menu_items').select('id,name,sku,barcode').eq('restaurant_id', restaurantId).order('id').range(offset, offset + 499);
       if (error) throw error;
       all.push(...data); if (data.length < 500) break;
     }
