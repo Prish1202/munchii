@@ -150,7 +150,7 @@ export default function RestaurantOrderDetail() {
             <CardContent className="p-4 flex items-center gap-2 text-sm">
               <Clock className="w-4 h-4 text-muted-foreground" />
               <span className="font-medium">Pickup Time:</span>
-              <span>{format(new Date(order.pickup_time), 'd MMM')} · {formatPickupWindow(order.pickup_time)}</span>
+              <span>{format(new Date(order.pickup_time), 'd MMM')} · {formatPickupWindow(order.pickup_time, Number((_mr as any)?.pickup_slot_minutes) || 10)}</span>
             </CardContent>
           </Card>
         )}

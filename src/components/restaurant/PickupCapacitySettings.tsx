@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { supabase } from '@/integrations/supabase/client';
+import { orderAcceptanceAt } from '@/lib/orderAcceptance';
 
 type Update = (patch: Record<string, unknown>) => void;
 type OrderAcceptanceAction = { type: 'pause'; minutes: number | null } | { type: 'resume' };
@@ -53,9 +54,7 @@ export function PauseOrdersControl({ restaurant }: { restaurant: any }) {
     }),
   });
 
-  const until = restaurant.orders_paused_until ? new Date(restaurant.orders_paused_until) : null;
-  const timedPauseActive = !!until && until.getTime() > now;
-  const paused = !!restaurant.orders_paused_indefinitely || timedPauseActive;
+  const { until, timedPauseActive, paused } = orderAcceptanceAt(restaurant, now);
   const pending = updateAcceptance.isPending;
 
   return (

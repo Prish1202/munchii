@@ -6,7 +6,7 @@ import { ArrowLeft, Clock, CreditCard, LogOut, Moon, SlidersHorizontal, Store, S
 import { toast } from 'sonner';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { OutletPhotoUpload } from '@/components/restaurant/OutletPhotoUpload';
-import { PauseOrdersControl, PickupCapacitySettings } from '@/components/restaurant/PickupCapacitySettings';
+import { PickupCapacitySettings } from '@/components/restaurant/PickupCapacitySettings';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -226,7 +226,6 @@ export default function RestaurantSettings() {
         {section === 'ordering' && (
           <>
             <Card className="rounded-lg"><CardContent className="p-4"><div className="space-y-2"><Label>Preparation buffer (minutes)</Label><Input type="number" min={0} max={60} defaultValue={(restaurant as any).preparation_buffer_minutes ?? 5} onBlur={event => { const next = Math.min(60, Math.max(0, parseInt(event.target.value) || 0)); if (next !== ((restaurant as any).preparation_buffer_minutes ?? 5)) updateRestaurant.mutate({ preparation_buffer_minutes: next }); }} /><p className="text-xs text-muted-foreground">Extra time added when calculating pickup windows.</p></div></CardContent></Card>
-            <PauseOrdersControl restaurant={restaurant} />
             <PickupCapacitySettings restaurant={restaurant} update={patch => updateRestaurant.mutate(patch as any)} />
           </>
         )}

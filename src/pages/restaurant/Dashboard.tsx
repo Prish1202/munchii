@@ -4,7 +4,6 @@ import { format } from 'date-fns';
 import { AlertCircle, ChevronRight, Clock3, PackageCheck, ShoppingBag, Store } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { OutletPhotoUpload } from '@/components/restaurant/OutletPhotoUpload';
-import { PauseOrdersControl } from '@/components/restaurant/PickupCapacitySettings';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -80,13 +79,11 @@ export default function RestaurantDashboard() {
       <div className="mx-auto max-w-3xl space-y-6 pb-24 md:pb-8">
         <header className="space-y-2">
           <p className="text-sm font-semibold text-primary">Today’s workspace</p>
-          <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+          <h1 className="text-2xl font-bold">Today</h1>
           <p className="text-sm text-muted-foreground">Stay on top of every pickup.</p>
         </header>
 
         {needsOutletPhoto(restaurant) && <OutletPhotoUpload restaurant={restaurant} mode="prompt" />}
-
-        <PauseOrdersControl restaurant={restaurant} />
 
         <div className="flex items-center divide-x rounded-lg border bg-card py-3">
           <div className="flex-1 px-4">

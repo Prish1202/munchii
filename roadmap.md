@@ -26,3 +26,5 @@
 - [x] Clarify menu scan instructions before photo selection: each item name and single price on the same line.
 - [x] Verify mobile CSV downloads, 25-row batches, interrupted import/upload retries, real local background removal, camera selection, Use Original and Add/Edit image linking; 31 tests passed.
 - [ ] Verify real signed-in merchant saves and Backblaze deletion permissions, plus a physical Android device — external user-managed sign-in prevents minting a test session; browser simulation and rollback-only database checks passed.
+- [x] Move outlet identity and new-order pause controls into the shared merchant header on every management view.
+- [x] Add Active, Scheduled and Past merchant order views with chronological pickup-slot groups while preserving order photos and actions.

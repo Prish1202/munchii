@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { UserRole } from '@/types/auth';
 import { NotificationBell } from '@/components/NotificationBell';
-import { OutletActiveToggle } from '@/components/restaurant/OutletActiveToggle';
+import { MerchantOrderStatus } from '@/components/restaurant/MerchantOrderStatus';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useMyRestaurant } from '@/hooks/useMenuManagement';
 import { merchantTerms } from '@/lib/merchantTerms';
@@ -112,8 +112,24 @@ export function DashboardLayout({ children, headerLeft }: DashboardLayoutProps) 
       <div className="fixed inset-0 bg-dot-pattern opacity-[0.12] pointer-events-none z-0" />
 
       <header className="sticky top-0 z-50 border-b border-border/80 glass-strong">
-        <div className="container flex h-16 items-center justify-between gap-3">
-          <div className="min-w-0 flex-1">{headerLeft}</div>
+        <div className={cn('container flex items-center justify-between gap-2 sm:gap-3', isRestaurant ? 'h-[4.5rem]' : 'h-16')}>
+          <div className="min-w-0 flex-1">
+            {isRestaurant ? (
+              <Link to="/restaurant" className="flex min-w-0 items-center gap-2.5" aria-label={`${myRestaurant?.name || 'Your outlet'} home`}>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-base font-bold text-primary-foreground">
+                  {(myRestaurant?.name || 'M').trim().charAt(0).toUpperCase()}
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 break-words text-sm font-bold leading-tight sm:text-base" title={myRestaurant?.name || 'Your outlet'}>
+                    {myRestaurant?.name || 'Your outlet'}
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                    {(myRestaurant as any)?.area || (myRestaurant as any)?.city || 'Merchant workspace'}
+                  </span>
+                </span>
+              </Link>
+            ) : headerLeft}
+          </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {isCustomer && (
@@ -137,7 +153,7 @@ export function DashboardLayout({ children, headerLeft }: DashboardLayoutProps) 
                 </Button>
               </Link>
             )}
-            {isRestaurant && <OutletActiveToggle className="mr-1" />}
+            {isRestaurant && <MerchantOrderStatus />}
             <NotificationBell />
           </div>
         </div>

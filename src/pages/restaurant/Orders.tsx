@@ -1,62 +1,70 @@
-import { OrderItemList } from '@/components/restaurant/OrderItemList';
-import { isGrocery } from '@/lib/merchantTerms';
 import { useEffect, useState } from 'react';
-import { PauseOrdersControl } from '@/components/restaurant/PickupCapacitySettings';
-import { Link } from 'react-router-dom';
-import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useRestaurantOrders, useUpdateOrderStatus, RestaurantOrder } from '@/hooks/useRestaurantOrders';
-import { useMyRestaurant } from '@/hooks/useMenuManagement';
-import { OrderStatus } from '@/hooks/useOrders';
-import { 
-  Check, X, ChefHat, Package, Clock, User, ShoppingBag, Banknote, CreditCard, Wallet
-} from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { format, formatDistanceToNow } from 'date-fns';
+import {
+  Check,
+  ChefHat,
+  Clock,
+  CreditCard,
+  Package,
+  ShoppingBag,
+  User,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { OrderItemList } from '@/components/restaurant/OrderItemList';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useMyRestaurant } from '@/hooks/useMenuManagement';
+import { useRestaurantOrders, useUpdateOrderStatus, type RestaurantOrder } from '@/hooks/useRestaurantOrders';
+import type { OrderStatus } from '@/hooks/useOrders';
+import { groupOrdersByPickupSlot, merchantOrderSection, type MerchantOrderSection } from '@/lib/merchantOrders';
+import { isGrocery, merchantTerms } from '@/lib/merchantTerms';
 import { formatPickupWindow } from '@/lib/pickupWindows';
-import { merchantTerms } from '@/lib/merchantTerms';
 
-const STATUS_CONFIG: Record<string, { label: string; color: string; nextStatus?: OrderStatus; nextLabel?: string }> = {
-  placed: { label: 'New', color: 'bg-primary', nextStatus: 'accepted', nextLabel: 'Accept order' },
-  accepted: { label: 'Accepted', color: 'bg-accent', nextStatus: 'preparing', nextLabel: 'Start Preparing' },
-  preparing: { label: 'Preparing', color: 'bg-primary', nextStatus: 'ready_for_pickup', nextLabel: 'Mark Ready' },
-  ready_for_pickup: { label: 'Ready for Pickup', color: 'bg-primary' },
-  picked_up: { label: 'Picked Up', color: 'bg-secondary' },
-  completed: { label: 'Completed', color: 'bg-secondary' },
-  cancelled: { label: 'Cancelled', color: 'bg-destructive' },
+const STATUS_CONFIG: Record<string, { label: string; className: string; nextStatus?: OrderStatus; nextLabel?: string }> = {
+  placed: { label: 'New', className: 'bg-primary text-primary-foreground', nextStatus: 'accepted', nextLabel: 'Accept order' },
+  accepted: { label: 'Accepted', className: 'bg-accent text-accent-foreground', nextStatus: 'preparing', nextLabel: 'Start Preparing' },
+  preparing: { label: 'Preparing', className: 'bg-primary text-primary-foreground', nextStatus: 'ready_for_pickup', nextLabel: 'Mark Ready' },
+  ready_for_pickup: { label: 'Ready for Pickup', className: 'bg-primary text-primary-foreground' },
+  picked_up: { label: 'Picked Up', className: 'bg-secondary text-secondary-foreground' },
+  completed: { label: 'Completed', className: 'bg-secondary text-secondary-foreground' },
+  cancelled: { label: 'Cancelled', className: 'bg-destructive text-destructive-foreground' },
 };
 
-const PAYMENT_LABELS: Record<string, { label: string; icon: typeof Banknote }> = {
+const PAYMENT_LABELS: Record<string, { label: string; icon: typeof CreditCard }> = {
   cod: { label: 'Paid Online', icon: CreditCard },
+  razorpay: { label: 'Paid Online', icon: CreditCard },
   upi: { label: 'UPI', icon: Wallet },
   card: { label: 'Card', icon: CreditCard },
+};
+
+const EMPTY_COPY: Record<MerchantOrderSection, { title: string; description: string }> = {
+  active: { title: 'No active orders', description: 'New and in-progress pickup orders will appear here.' },
+  scheduled: { title: 'No scheduled orders', description: 'Accepted orders with a later preparation start will appear here.' },
+  past: { title: 'No past orders', description: 'Completed, collected and cancelled orders will appear here.' },
 };
 
 export default function RestaurantOrders() {
   const { data: restaurant } = useMyRestaurant();
   const { data: orders, isLoading } = useRestaurantOrders();
   const updateStatus = useUpdateOrderStatus();
-
+  const [searchParams, setSearchParams] = useSearchParams();
   const [, setTick] = useState(0);
-  useEffect(() => { const id = setInterval(() => setTick(t => t + 1), 30_000); return () => clearInterval(id); }, []);
-  const byPickup = (a: RestaurantOrder, b: RestaurantOrder) =>
-    new Date(a.pickup_time || a.created_at).getTime() - new Date(b.pickup_time || b.created_at).getTime();
-  const nowMs = Date.now();
-  const startsNow = (o: RestaurantOrder) => !(o as any).prep_start_at || new Date((o as any).prep_start_at).getTime() <= nowMs;
-  const pendingOrders = (orders?.filter(o => o.status === 'placed') || []).sort(byPickup);
-  const preparingOrders = (orders?.filter(o => o.status === 'preparing' || (o.status === 'accepted' && startsNow(o))) || []).sort(byPickup);
-  const upcomingOrders = (orders?.filter(o => o.status === 'accepted' && !startsNow(o)) || []).sort(byPickup);
-  const readyOrders = (orders?.filter(o => o.status === 'ready_for_pickup') || []).sort(byPickup);
-  const completedOrders = orders?.filter(o => ['picked_up', 'completed', 'cancelled'].includes(o.status)) || [];
-  const terms = merchantTerms((restaurant as any)?.merchant_type);
-  const sections: [string, RestaurantOrder[]][] = [[terms.preparing, preparingOrders], ['Upcoming', upcomingOrders], ['Ready', readyOrders]];
+
+  useEffect(() => {
+    const id = window.setInterval(() => setTick(tick => tick + 1), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (!restaurant) {
     return (
       <DashboardLayout>
-        <div className="text-center py-12">
+        <div className="py-12 text-center">
           <p className="text-muted-foreground">Please set up your restaurant first.</p>
           <Link to="/restaurant/settings" className="text-primary hover:underline">Go to Settings</Link>
         </div>
@@ -64,184 +72,226 @@ export default function RestaurantOrders() {
     );
   }
 
+  const requestedView = searchParams.get('view');
+  const view: MerchantOrderSection = requestedView === 'scheduled' || requestedView === 'past' ? requestedView : 'active';
+  const allOrders = orders || [];
+  const now = Date.now();
+  const sectionOrders: Record<MerchantOrderSection, RestaurantOrder[]> = {
+    active: allOrders.filter(order => merchantOrderSection(order, now) === 'active'),
+    scheduled: allOrders.filter(order => merchantOrderSection(order, now) === 'scheduled'),
+    past: allOrders.filter(order => merchantOrderSection(order, now) === 'past'),
+  };
+  const slotMinutes = Number((restaurant as any).pickup_slot_minutes) || 10;
+  const slotCapacity = Number((restaurant as any).max_orders_per_slot) || 10;
+  const slotGroups = groupOrdersByPickupSlot(sectionOrders[view], slotMinutes, new Date(), view === 'past' ? 'desc' : 'asc');
+  const terms = merchantTerms((restaurant as any).merchant_type);
+  const emptyCopy = EMPTY_COPY[view];
+
+  const selectView = (nextView: string) => {
+    if (nextView !== 'active' && nextView !== 'scheduled' && nextView !== 'past') return;
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (nextView === 'active') next.delete('view');
+      else next.set('view', nextView);
+      return next;
+    }, { replace: true });
+  };
+
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-3xl space-y-6 pb-24 md:pb-8">
-        <div>
-          <h1 className="text-2xl font-bold">Orders</h1>
-          <p className="text-muted-foreground">Paid pickup orders, sorted by pickup time.</p>
-        </div>
-        <PauseOrdersControl restaurant={restaurant} />
+      <div className="mx-auto max-w-3xl space-y-5 pb-24 md:pb-8">
+        <header>
+          <h1 className="text-3xl font-bold">Orders</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Paid pickup orders, sequenced by their pickup slots.</p>
+        </header>
+
+        <Tabs value={view} onValueChange={selectView}>
+          <TabsList className="grid h-12 w-full grid-cols-3 rounded-full bg-muted p-1">
+            <TabsTrigger value="active" className="gap-1.5 rounded-full data-[state=active]:shadow-sm">
+              Active <span className="text-xs text-muted-foreground">{sectionOrders.active.length}</span>
+            </TabsTrigger>
+            <TabsTrigger value="scheduled" className="gap-1.5 rounded-full data-[state=active]:shadow-sm">
+              Scheduled <span className="text-xs text-muted-foreground">{sectionOrders.scheduled.length}</span>
+            </TabsTrigger>
+            <TabsTrigger value="past" className="gap-1.5 rounded-full data-[state=active]:shadow-sm">
+              Past <span className="text-xs text-muted-foreground">{sectionOrders.past.length}</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {isLoading ? (
           <div className="space-y-4">
-            {Array.from({ length: 3 }).map((_, i) => (<Skeleton key={i} className="h-48 w-full" />))}
+            {Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-48 w-full" />)}
           </div>
+        ) : slotGroups.length === 0 ? (
+          <Card>
+            <CardContent className="p-8 text-center">
+              <Package className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
+              <h2 className="mb-2 font-semibold">{emptyCopy.title}</h2>
+              <p className="text-sm text-muted-foreground">{emptyCopy.description}</p>
+            </CardContent>
+          </Card>
         ) : (
-          <>
-            {pendingOrders.length > 0 && (
-              <section>
-                <h2 className="text-base font-bold mb-3 flex items-center gap-2">
-                  <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
-                  </span>
-                  New Orders ({pendingOrders.length})
-                </h2>
-                <div className="space-y-4">
-                  {pendingOrders.map((order) => (
-                    <OrderCard key={order.id} order={order} onUpdateStatus={(status) => updateStatus.mutate({ orderId: order.id, status })} isUpdating={updateStatus.isPending && updateStatus.variables?.orderId === order.id} />
-                  ))}
+          <div className="space-y-6">
+            {slotGroups.map(group => (
+              <section key={group.key} aria-label={`${group.dateLabel} ${group.label}`}>
+                <div className="mb-3 flex items-end justify-between gap-3 border-b pb-3">
+                  <div>
+                    <h2 className="text-lg font-bold">{group.label}</h2>
+                    <p className="text-xs text-muted-foreground">{group.dateLabel}</p>
+                  </div>
+                  {group.pickupTime && (
+                    <p className="shrink-0 text-xs font-medium text-muted-foreground">
+                      {group.orders.length} of {slotCapacity} slots
+                    </p>
+                  )}
                 </div>
-              </section>
-            )}
-
-            {sections.map(([title, list]) => list.length > 0 && (
-              <section key={title}>
-                <h2 className="text-base font-bold mb-3">{title} <span className="text-muted-foreground">{list.length}</span></h2>
-                <div className="space-y-4">
-                  {list.map((order) => (
-                    <OrderCard key={order.id} order={order} onUpdateStatus={(status) => updateStatus.mutate({ orderId: order.id, status })} isUpdating={updateStatus.isPending && updateStatus.variables?.orderId === order.id} />
+                <div className="space-y-3">
+                  {group.orders.map(order => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      merchantType={(restaurant as any).merchant_type}
+                      termsPreparing={terms.preparing}
+                      slotMinutes={slotMinutes}
+                      compact={view === 'past'}
+                      onUpdateStatus={view === 'past' ? undefined : status => updateStatus.mutate({ orderId: order.id, status })}
+                      isUpdating={updateStatus.isPending && updateStatus.variables?.orderId === order.id}
+                    />
                   ))}
                 </div>
               </section>
             ))}
-
-            {orders?.length === 0 && (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <Package className="w-12 h-12 mx-auto text-muted-foreground mb-4" />
-                  <h3 className="font-semibold mb-2">No orders yet</h3>
-                  <p className="text-sm text-muted-foreground">Orders will appear here when customers place them</p>
-                </CardContent>
-              </Card>
-            )}
-
-            {completedOrders.length > 0 && (
-              <section>
-                <h2 className="text-base font-bold mb-3">Completed <span className="text-muted-foreground">{completedOrders.length}</span></h2>
-                <div className="space-y-4">
-                  {completedOrders.map((order) => (<OrderCard key={order.id} order={order} compact />))}
-                </div>
-              </section>
-            )}
-          </>
+          </div>
         )}
       </div>
     </DashboardLayout>
   );
 }
 
-function OrderCard({ order, onUpdateStatus, isUpdating, compact = false }: { order: RestaurantOrder; onUpdateStatus?: (status: OrderStatus) => void; isUpdating?: boolean; compact?: boolean }) {
-  const config = STATUS_CONFIG[order.status];
-  const { data: _mr } = useMyRestaurant();
-  const rl = (t: string) => (isGrocery((_mr as any)?.merchant_type) ? t.replace('Preparing', 'Picking & Packing').replace('Start Picking & Packing', 'Start picking') : t);
+function OrderCard({
+  order,
+  onUpdateStatus,
+  isUpdating,
+  compact = false,
+  merchantType,
+  termsPreparing,
+  slotMinutes,
+}: {
+  order: RestaurantOrder;
+  onUpdateStatus?: (status: OrderStatus) => void;
+  isUpdating?: boolean;
+  compact?: boolean;
+  merchantType?: string;
+  termsPreparing: string;
+  slotMinutes: number;
+}) {
+  const config = STATUS_CONFIG[order.status] || STATUS_CONFIG.placed;
+  const rl = (text: string) => isGrocery(merchantType)
+    ? text.replace('Preparing', 'Picking & Packing').replace('Start Picking & Packing', 'Start picking')
+    : text;
   const isNew = order.status === 'placed';
-  const isCOD = (order as any).payment_method === 'cod';
   const isReadyForPickup = order.status === 'ready_for_pickup';
-  const [cashCollected, setCashCollected] = useState(false);
-
-  const paymentInfo = PAYMENT_LABELS[(order as any).payment_method || 'cod'] || PAYMENT_LABELS.cod;
+  const paymentInfo = PAYMENT_LABELS[order.payment_method || 'razorpay'] || PAYMENT_LABELS.razorpay;
   const PaymentIcon = paymentInfo.icon;
-
-  // Restaurant sees item amount (excluding ₹3 platform fee)
-  const platformFee = 3;
-  const itemTotal = Math.max(Number(order.total_amount) - platformFee, 0);
-  const orderItems = order.order_items?.map(item => `${item.quantity}x ${item.menu_item?.name || 'Item'}`).join(', ') || 'No items';
-
+  const itemTotal = Math.max(Number(order.total_amount) - 3, 0);
   const pickupTimeLabel = order.pickup_time
-    ? `${format(new Date(order.pickup_time), 'd MMM')} · ${formatPickupWindow(order.pickup_time)}`
+    ? `${format(new Date(order.pickup_time), 'd MMM')} · ${formatPickupWindow(order.pickup_time, slotMinutes)}`
     : null;
+  const statusLabel = order.status === 'preparing' ? termsPreparing : rl(config.label);
 
   return (
-    <Link to={`/restaurant/orders/${order.id}`}>
-    <Card className={`rounded-lg ${isNew ? 'border-primary/50 shadow-soft' : ''} hover:border-primary/30 transition-colors cursor-pointer`}>
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-4 mb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold">#{order.id.slice(-6).toUpperCase()}</span>
-              <Badge className={`${config.color} text-white`}>{rl(config.label)}</Badge>
+    <Link to={`/restaurant/orders/${order.id}`} className="block">
+      <Card className={`rounded-xl ${isNew ? 'border-primary/50 shadow-soft' : ''} cursor-pointer transition-colors hover:border-primary/30`}>
+        <CardContent className="p-4">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">#{order.id.slice(-6).toUpperCase()}</span>
+                <Badge className={config.className}>{statusLabel}</Badge>
+              </div>
+              <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+                <Clock className="h-3 w-3 shrink-0" />
+                {formatDistanceToNow(new Date(order.created_at), { addSuffix: true })}
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-              <Clock className="w-3 h-3" />
-              {formatDistanceToNow(new Date(order.created_at), { addSuffix: true })}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="font-semibold text-lg text-primary">₹{itemTotal.toFixed(0)}</p>
-            <p className="text-xs text-muted-foreground">Item total</p>
-          </div>
-        </div>
-
-        {/* Payment Method Badge */}
-        <div className="flex items-center gap-2 mb-3">
-          <Badge variant="outline" className="flex items-center gap-1.5">
-            <PaymentIcon className="w-3.5 h-3.5" />
-            {paymentInfo.label}
-          </Badge>
-        </div>
-
-        {!compact && (
-          <div onClick={(e) => { if ((e.target as HTMLElement).closest('button')) { e.preventDefault(); e.stopPropagation(); } }}>
-            {order.customer && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                <User className="w-4 h-4" />
-                <span>{order.customer.name}</span>
-                {order.customer.phone && <span>• {order.customer.phone}</span>}
-              </div>
-            )}
-
-            {pickupTimeLabel && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                <Clock className="w-4 h-4" />
-                <span>Pickup: <b className="text-foreground">{pickupTimeLabel}</b></span>
-              </div>
-            )}
-            {(order as any).prep_start_at && ['placed', 'accepted'].includes(order.status) && (
-              <div className="flex items-center gap-2 text-sm mb-3 text-primary font-medium">
-                <ChefHat className="w-4 h-4" />
-                <span>Start preparing at {format(new Date((order as any).prep_start_at), 'h:mm a')}</span>
-              </div>
-            )}
-
-            <div className="rounded-lg bg-muted p-3 mb-4">
-              <OrderItemList items={order.order_items} />
+            <div className="shrink-0 text-right">
+              <p className="text-lg font-semibold text-primary">₹{itemTotal.toFixed(0)}</p>
+              <p className="text-xs text-muted-foreground">Item total</p>
             </div>
-
-            {/* OTP Required for Pickup - redirect to detail page */}
-            {isReadyForPickup && onUpdateStatus && (
-              <div className="bg-primary/5 border border-primary/30 rounded-xl p-4 mb-4 text-center">
-                <p className="text-sm font-medium text-primary">OTP verification required</p>
-                <p className="text-xs text-muted-foreground mt-1">Tap to open order details and verify customer OTP</p>
-              </div>
-            )}
-
-            {onUpdateStatus && (
-              <div className="flex gap-2">
-                {isNew ? (
-                  <>
-                    <Button variant="ghost" className="shrink-0 text-destructive hover:text-destructive" onClick={() => onUpdateStatus('cancelled')} disabled={isUpdating}>
-                      <X className="w-4 h-4 mr-2" />Reject
-                    </Button>
-                    <Button className="flex-1" onClick={() => onUpdateStatus('accepted')} disabled={isUpdating}>
-                      <Check className="w-4 h-4 mr-2" />Accept
-                    </Button>
-                  </>
-                ) : isReadyForPickup ? null : config.nextStatus ? (
-                  <Button className="w-full" onClick={() => config.nextStatus && onUpdateStatus(config.nextStatus)} disabled={isUpdating}>
-                    {order.status === 'accepted' && <ChefHat className="w-4 h-4 mr-2" />}
-                    {order.status === 'preparing' && <ShoppingBag className="w-4 h-4 mr-2" />}
-                    {!isCOD && order.status === 'ready_for_pickup' && <Package className="w-4 h-4 mr-2" />}
-                    {rl(config.nextLabel || '')}
-                  </Button>
-                ) : null}
-              </div>
-            )}
           </div>
-        )}
-      </CardContent>
-    </Card>
+
+          <div className="mb-3 flex items-center gap-2">
+            <Badge variant="outline" className="flex items-center gap-1.5">
+              <PaymentIcon className="h-3.5 w-3.5" />
+              {paymentInfo.label}
+            </Badge>
+          </div>
+
+          {!compact && (
+            <div onClick={event => {
+              if ((event.target as HTMLElement).closest('button')) {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            }}>
+              {order.customer && (
+                <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <User className="h-4 w-4 shrink-0" />
+                  <span className="font-medium text-foreground">{order.customer.name}</span>
+                  {order.customer.phone && <span className="truncate">• {order.customer.phone}</span>}
+                </div>
+              )}
+
+              {pickupTimeLabel && (
+                <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="h-4 w-4 shrink-0" />
+                  <span>Pickup: <b className="text-foreground">{pickupTimeLabel}</b></span>
+                </div>
+              )}
+
+              {(order as any).prep_start_at && ['placed', 'accepted'].includes(order.status) && (
+                <div className="mb-3 flex items-center gap-2 text-sm font-medium text-primary">
+                  <ChefHat className="h-4 w-4 shrink-0" />
+                  <span>Start preparing at {format(new Date((order as any).prep_start_at), 'h:mm a')}</span>
+                </div>
+              )}
+
+              <div className="mb-4 rounded-lg bg-muted p-3">
+                <OrderItemList items={order.order_items} />
+              </div>
+
+              {isReadyForPickup && onUpdateStatus && (
+                <div className="mb-4 rounded-xl border border-primary/30 bg-primary/5 p-4 text-center">
+                  <p className="text-sm font-medium text-primary">OTP verification required</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Tap to open order details and verify customer OTP</p>
+                </div>
+              )}
+
+              {onUpdateStatus && (
+                <div className="flex gap-2">
+                  {isNew ? (
+                    <>
+                      <Button variant="ghost" className="shrink-0 text-destructive hover:text-destructive" onClick={() => onUpdateStatus('cancelled')} disabled={isUpdating}>
+                        <X className="mr-2 h-4 w-4" />Reject
+                      </Button>
+                      <Button className="flex-1" onClick={() => onUpdateStatus('accepted')} disabled={isUpdating}>
+                        <Check className="mr-2 h-4 w-4" />Accept · ₹{itemTotal.toFixed(0)}
+                      </Button>
+                    </>
+                  ) : isReadyForPickup ? null : config.nextStatus ? (
+                    <Button className="w-full" onClick={() => config.nextStatus && onUpdateStatus(config.nextStatus)} disabled={isUpdating}>
+                      {order.status === 'accepted' && <ChefHat className="mr-2 h-4 w-4" />}
+                      {order.status === 'preparing' && <ShoppingBag className="mr-2 h-4 w-4" />}
+                      {rl(config.nextLabel || '')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </Link>
   );
 }
