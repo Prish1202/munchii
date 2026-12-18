@@ -1113,6 +1113,10 @@ export type Database = {
       }
       _pii_key: { Args: Record<PropertyKey, never>; Returns: string }
       _pii_mask: { Args: { v: string }; Returns: string }
+      can_cleanup_product_photo: {
+        Args: { _file_path: string }
+        Returns: boolean
+      }
       claim_push_token: {
         Args: { _device_type?: string; _token: string }
         Returns: undefined
