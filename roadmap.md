@@ -21,7 +21,8 @@
 - [x] Require an outlet photo/logo after approval and before going online; remove stock outlet image fallbacks. Approval starts offline; upload, online toggle and database guard verified with tests and simulated browser flow.
 - [x] Simplify merchant pause/resume controls with 30-minute, 1-hour and indefinite pauses; saving, feedback, resume and automatic timed state verified in the preview.
 
-- [ ] Add Mart CSV template, validation preview, safe batches and downloadable results.
-- [ ] Add commercially licensed on-device photo processing, preview choices and compact photo guidance.
-- [ ] Clarify menu scan photo instructions.
-- [ ] Verify imports, image processing and mobile error paths; photo storage choice pending.
+- [x] Add Mart CSV template, editable validation preview, insert-only batches, paginated review and downloadable error/results reports; database regression checks passed.
+- [x] Add MIT/Apache-2.0 on-device photo processing, verified AVIF/WebP encoding, Accept/Retry/Use Original and compact animated guidance; keep Backblaze as requested.
+- [x] Clarify menu scan instructions before photo selection: each item name and single price on the same line.
+- [x] Verify mobile CSV downloads, 25-row batches, interrupted import/upload retries, real local background removal, camera selection, Use Original and Add/Edit image linking; 31 tests passed.
+- [ ] Verify real signed-in merchant saves and Backblaze deletion permissions, plus a physical Android device — external user-managed sign-in prevents minting a test session; browser simulation and rollback-only database checks passed.

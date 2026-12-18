@@ -259,7 +259,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                     <div className="space-y-2">
                       <Label>Category</Label>
                       <Select value={newItem.category_id} onValueChange={(v) => setNewItem(prev => ({ ...prev, category_id: v }))}>
-                        <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select category" /></SelectTrigger>
+                        <SelectTrigger aria-label="Product category" className="rounded-xl"><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent>
                           {categories.map(cat => (
                             <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
@@ -407,7 +407,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
 
                           <Dialog open={editingItem?.id === item.id} onOpenChange={(open) => { if (!open && !editUploading && !updateItem.isPending) { cleanPending(); setEditingItem(null); } }}>
                             <DialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => { originalEditPhoto.current = item.image_url || ''; setEditMetadata(Object.fromEntries(Object.keys(emptyMetadata).map(key => [key, (item as any)[key] == null ? '' : String((item as any)[key])])) as ProductMetadata); setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, tags: ((item as any).search_tags || []).join(', '), opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } }); }}>
+                              <Button variant="ghost" size="icon" className="rounded-xl" aria-label={`Edit ${item.name}`} onClick={() => { originalEditPhoto.current = item.image_url || ''; setEditMetadata(Object.fromEntries(Object.keys(emptyMetadata).map(key => [key, (item as any)[key] == null ? '' : String((item as any)[key])])) as ProductMetadata); setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, tags: ((item as any).search_tags || []).join(', '), opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } }); }}>
                                 <Pencil className="w-4 h-4" />
                               </Button>
                             </DialogTrigger>
@@ -447,7 +447,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                                   <div className="space-y-2">
                                     <Label>Category</Label>
                                     <Select value={editingItem?.category_id || 'none'} onValueChange={(v) => setEditingItem(prev => prev ? { ...prev, category_id: v === 'none' ? null : v } : null)}>
-                                      <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
+                                      <SelectTrigger aria-label="Edit product category" className="rounded-xl"><SelectValue /></SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value="none">No Category</SelectItem>
                                         {categories.map(cat => (

@@ -12,6 +12,7 @@ export function BulkCsvImport({ restaurantId, categories }: { restaurantId: stri
   const [error, setError] = useState('');
   const [reading, setReading] = useState(false);
   const [progress, setProgress] = useState('');
+  const [previewPage, setPreviewPage] = useState(0);
   const [existing, setExisting] = useState<{ id?: string; name: string; sku?: string; barcode?: string }[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
@@ -26,7 +27,7 @@ export function BulkCsvImport({ restaurantId, categories }: { restaurantId: stri
     return all;
   };
   const read = async (file: File) => {
-    setReading(true); setError(''); setRows([]); setProgress('');
+    setReading(true); setError(''); setRows([]); setProgress(''); setPreviewPage(0);
     try {
       if (!/\.csv$/i.test(file.name)) throw new Error('Choose a CSV exported from Excel or Google Sheets.');
       if (file.size > 2 * 1024 * 1024) throw new Error('Choose a CSV smaller than 2 MB.');
@@ -74,7 +75,8 @@ export function BulkCsvImport({ restaurantId, categories }: { restaurantId: stri
         {rows.length > 0 && <>
           <p role="status" className="text-sm">{rows.length} products · {valid.length} ready · {invalid.length} with errors · {imported} imported</p>
           <p className="text-xs text-muted-foreground">Edit cells to correct errors before confirmation. Invalid rows are skipped.</p>
-          <div className="overflow-auto max-h-[45dvh] border rounded-lg"><table className="text-xs min-w-[1800px] w-full"><thead><tr><th className="p-2 text-left">Row</th>{CSV_COLUMNS.map(c => <th className="p-2 text-left" key={c}>{c}</th>)}<th className="p-2 text-left min-w-60">Errors / result</th></tr></thead><tbody>{rows.map(row => <tr key={row.id} className={row.errors.length || row.status === 'error' ? 'bg-destructive/10' : ''}><td className="p-2">{row.line}</td>{CSV_COLUMNS.map(c => <td className="p-1" key={c}><Input className="h-8 text-xs min-w-28" aria-label={`${c} row ${row.line}`} disabled={save.isPending || row.status === 'imported'} value={row.values[csvKey(c)] || ''} onChange={e => setRows(previous => validateCatalogueRows(previous.map(r => r.id === row.id ? { ...r, values: { ...r.values, [csvKey(c)]: e.target.value }, status: undefined, message: undefined } : r), categories, existing))} /></td>)}<td className="p-2">{[...row.errors, row.message || ''].filter(Boolean).join('; ') || 'Ready'}</td></tr>)}</tbody></table></div>
+          <div className="overflow-auto max-h-[45dvh] border rounded-lg"><table className="text-xs min-w-[1800px] w-full"><thead><tr><th className="p-2 text-left">Row</th>{CSV_COLUMNS.map(c => <th className="p-2 text-left" key={c}>{c}</th>)}<th className="p-2 text-left min-w-60">Errors / result</th></tr></thead><tbody>{rows.slice(previewPage * 25, previewPage * 25 + 25).map(row => <tr key={row.id} className={row.errors.length || row.status === 'error' ? 'bg-destructive/10' : ''}><td className="p-2">{row.line}</td>{CSV_COLUMNS.map(c => <td className="p-1" key={c}><Input className="h-8 text-xs min-w-28" aria-label={`${c} row ${row.line}`} disabled={save.isPending || row.status === 'imported'} value={row.values[csvKey(c)] || ''} onChange={e => setRows(previous => validateCatalogueRows(previous.map(r => r.id === row.id ? { ...r, values: { ...r.values, [csvKey(c)]: e.target.value }, status: undefined, message: undefined } : r), categories, existing))} /></td>)}<td className="p-2">{[...row.errors, row.message || ''].filter(Boolean).join('; ') || 'Ready'}</td></tr>)}</tbody></table></div>
+          {rows.length > 25 && <div className="flex items-center gap-2 text-xs"><Button variant="outline" size="sm" disabled={save.isPending || previewPage === 0} onClick={() => setPreviewPage(p => p - 1)}>Previous rows</Button><span>Page {previewPage + 1} of {Math.ceil(rows.length / 25)}</span><Button variant="outline" size="sm" disabled={save.isPending || (previewPage + 1) * 25 >= rows.length} onClick={() => setPreviewPage(p => p + 1)}>Next rows</Button></div>}
           {progress && <p role="status" className="text-sm">{progress}</p>}
           <div className="flex flex-wrap gap-2"><Button disabled={save.isPending || !valid.length} onClick={() => void confirm()}>{save.isPending ? 'Importing…' : `Import ${valid.length} valid products`}</Button><Button variant="outline" disabled={!invalid.length || save.isPending} onClick={() => report(true)}>Download Error Report</Button><Button variant="outline" disabled={save.isPending} onClick={() => report(false)}>Download Import Results</Button></div>
         </>}

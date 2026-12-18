@@ -3,6 +3,7 @@ import { Camera, ImagePlus, Package, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { uploadToB2 } from '@/lib/b2Upload';
 import { originalProductPhoto, processProductPhoto } from '@/lib/productPhoto';
+import { cleanupProductPhoto } from '@/lib/productPhotoStorage';
 import './productPhoto.css';
 
 export function ProductPhotoInput({ value, onChange, restaurantId, productId, onBusyChange }: { value: string; onChange: (url: string) => void; restaurantId: string; productId: string; onBusyChange: (busy: boolean) => void }) {
@@ -20,7 +21,7 @@ export function ProductPhotoInput({ value, onChange, restaurantId, productId, on
     if (!file || uploading) return; const current=++run.current; setBusy(false); setUploading(true); onBusyChange(true); setError('');
     try { const photo=original ? await originalProductPhoto(file) : processed; if(!photo) throw new Error('Wait for the processed preview, then accept it.');
       const result=await uploadToB2(photo,`menu-images/${restaurantId}/${productId}`);
-      if(current!==run.current) return; onChange(result.publicUrl); setFile(null); setProcessed(null); setPreview(''); setStatus('');
+      if(current!==run.current) { void cleanupProductPhoto(result.publicUrl); return; } onChange(result.publicUrl); setFile(null); setProcessed(null); setPreview(''); setStatus('');
     } catch(e) { setError(e instanceof Error ? e.message : 'Upload failed. Your preview is kept; try again.'); }
     finally { if(current===run.current) { setUploading(false); onBusyChange(false); } }
   };
