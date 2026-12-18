@@ -78,7 +78,7 @@ export default function RestaurantStaff() {
         <header className="flex items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">Manage Staff</h1>
-            <p className="text-sm text-muted-foreground">Staff can only see live orders, accept/reject and mark ready.</p>
+            <p className="text-sm text-muted-foreground">Staff can manage live orders and complete pickup with the customer OTP.</p>
           </div>
           <Button onClick={() => setAddOpen(true)}><Plus className="h-4 w-4 mr-1" /> Add staff</Button>
         </header>
