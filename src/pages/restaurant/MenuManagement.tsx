@@ -1,5 +1,9 @@
 import { ProductOptionsFields, ProductOptionsValue, cleanOptions } from '@/components/restaurant/ProductOptionsFields';
 import { MenuPhotoImport } from '@/components/restaurant/MenuPhotoImport';
+import { BulkCsvImport } from '@/components/restaurant/BulkCsvImport';
+import { ProductPhotoInput } from '@/components/restaurant/ProductPhotoInput';
+import { ProductMetadataFields, emptyMetadata, metadataPayload, ProductMetadata } from '@/components/restaurant/ProductMetadataFields';
+import { cleanupProductPhoto } from '@/lib/productPhotoStorage';
 import { FULFILLMENT_LABELS, isGrocery, merchantTerms, QUANTITY_LABELS, usesPrepTime } from '@/lib/merchantTerms';
 import { useState, useRef } from 'react';
 import { useB2Upload } from '@/hooks/useB2Upload';
@@ -55,6 +59,17 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
   const deleteCategory = useDeleteMenuCategory();
   
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [newMetadata, setNewMetadata] = useState<ProductMetadata>({ ...emptyMetadata });
+  const [editMetadata, setEditMetadata] = useState<ProductMetadata>({ ...emptyMetadata });
+  const addProductId = useRef(crypto.randomUUID());
+  const originalEditPhoto = useRef('');
+  const pendingPhotos = useRef(new Set<string>());
+  const recordPhoto = (url: string, target: 'add' | 'edit') => {
+    pendingPhotos.current.add(url);
+    if (target === 'add') setNewItem(prev => ({ ...prev, image_url: url }));
+    else setEditingItem(prev => prev ? { ...prev, image_url: url } : null);
+  };
+  const cleanPending = () => { for (const url of pendingPhotos.current) void cleanupProductPhoto(url); pendingPhotos.current.clear(); };
   const [editingItem, setEditingItem] = useState<{ id: string; name: string; price: number; description?: string; discount_percent?: number; image_url?: string; category_id?: string | null; preparation_time_minutes?: number; tags?: string; opts: ProductOptionsValue } | null>(null);
   const [newItem, setNewItem] = useState({ name: '', price: '', description: '', discount_percent: '', image_url: '', category_id: '', preparation_time_minutes: '10' });
   const grocery = isGrocery((restaurant as any)?.merchant_type);
@@ -106,6 +121,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
     
     if (!(parseFloat(newItem.price) > 0)) { toast.error('Please enter a valid price'); return; }
     try { await createItem.mutateAsync({
+      ...(grocery ? metadataPayload(newMetadata, parseFloat(newItem.price)) : {}),
       name: newItem.name.trim(),
       price: parseFloat(newItem.price),
       image_url: newItem.image_url,
@@ -114,7 +130,10 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
       category_id: newItem.category_id || undefined,
       preparation_time_minutes: usesPrepTime(newOpts.fulfillment_type) ? Math.min(180, Math.max(1, parseInt(newItem.preparation_time_minutes) || 10)) : 1,
       ...cleanOptions(newOpts),
-    }); } catch { return; }
+    }); } catch (e) { if (e instanceof Error) toast.error(e.message); return; }
+    cleanPending();
+    setNewMetadata({ ...emptyMetadata });
+    addProductId.current = crypto.randomUUID();
     setNewOpts(defaultOpts());
     
     setNewItem({ name: '', price: '', description: '', discount_percent: '', image_url: '', category_id: '', preparation_time_minutes: '10' });
@@ -126,6 +145,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
     if (!editingItem) return;
     
     try { await updateItem.mutateAsync({
+      ...(grocery ? metadataPayload(editMetadata, editingItem.price) : {}),
       id: editingItem.id,
       name: editingItem.name.trim(),
       price: editingItem.price,
@@ -136,7 +156,9 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
       preparation_time_minutes: usesPrepTime(editingItem.opts.fulfillment_type) ? Math.min(180, Math.max(1, editingItem.preparation_time_minutes || 10)) : 1,
       ...cleanOptions(editingItem.opts),
       search_tags: (editingItem.tags || '').split(',').map(t => t.trim()).filter(Boolean).slice(0, 40),
-    } as any); } catch { return; }
+    } as any); } catch (e) { if (e instanceof Error) toast.error(e.message); return; }
+    if (grocery && originalEditPhoto.current !== editingItem.image_url) void cleanupProductPhoto(originalEditPhoto.current);
+    cleanPending();
     
     setEditingItem(null);
   };
@@ -186,12 +208,13 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
           </div>
 
           <div className="flex flex-wrap gap-2">
+            {grocery && <BulkCsvImport restaurantId={restaurant.id} categories={categories || []} />}
             <MenuPhotoImport restaurantId={restaurant.id} merchantType={restaurant.merchant_type} categories={categories || []} />
             <Button variant="outline" className="rounded-xl" onClick={() => setShowCategoryDialog(true)}>
               <FolderPlus className="w-4 h-4 mr-2" />
               Category
             </Button>
-            <Dialog open={isAddOpen} onOpenChange={o => { if (o) setNewOpts(defaultOpts()); setIsAddOpen(o); }}>
+            <Dialog open={isAddOpen} onOpenChange={o => { if (uploading || createItem.isPending) return; if (o) setNewOpts(defaultOpts()); else { cleanPending(); setNewItem(prev => ({ ...prev, image_url: '' })); } setIsAddOpen(o); }}>
               <DialogTrigger asChild>
                 <Button className="gradient-primary text-primary-foreground rounded-xl">
                   <Plus className="w-4 h-4 mr-2" />
@@ -206,6 +229,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                   {/* Image Upload */}
                   <div className="space-y-2">
                     <Label>{grocery ? 'Product' : 'Food'} image <span className="text-destructive">*</span></Label>
+                    {grocery ? <ProductPhotoInput value={newItem.image_url} restaurantId={restaurant.id} productId={addProductId.current} onChange={url => recordPhoto(url, 'add')} onBusyChange={setUploading} /> : <>
                     <input ref={addFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleImageUpload(f, 'add'); }} />
                     {newItem.image_url ? (
                       <div className="relative rounded-xl overflow-hidden">
@@ -220,6 +244,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                         <span className="text-sm">{uploading ? 'Uploading...' : `Upload ${grocery ? 'product' : 'food'} image`}</span>
                       </button>
                     )}
+                    </>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="name">{terms.item} name <span className="text-destructive">*</span></Label>
@@ -250,7 +275,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                     <Label htmlFor="discount">Discount % <span className="text-muted-foreground text-xs">(optional)</span></Label>
                     <Input id="discount" type="number" placeholder="e.g., 10" min="0" max="100" value={newItem.discount_percent} onChange={(e) => setNewItem(prev => ({ ...prev, discount_percent: e.target.value }))} className="rounded-xl" />
                   </div>
-                  {grocery && <ProductOptionsFields value={newOpts} onChange={setNewOpts} />}
+                  {grocery && <><ProductMetadataFields value={newMetadata} onChange={setNewMetadata} /><ProductOptionsFields value={newOpts} onChange={setNewOpts} /></>}
                   {!grocery && (
                     <div className="flex items-center justify-between rounded-xl border border-border p-3">
                       <div>
@@ -379,9 +404,9 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                             <Switch checked={item.available} onCheckedChange={() => handleToggleAvailable(item.id, item.available)} />
                           </div>
 
-                          <Dialog open={editingItem?.id === item.id} onOpenChange={(open) => !open && setEditingItem(null)}>
+                          <Dialog open={editingItem?.id === item.id} onOpenChange={(open) => { if (!open && !editUploading && !updateItem.isPending) { cleanPending(); setEditingItem(null); } }}>
                             <DialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, tags: ((item as any).search_tags || []).join(', '), opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } })}>
+                              <Button variant="ghost" size="icon" className="rounded-xl" onClick={() => { originalEditPhoto.current = item.image_url || ''; setEditMetadata(Object.fromEntries(Object.keys(emptyMetadata).map(key => [key, (item as any)[key] == null ? '' : String((item as any)[key])])) as ProductMetadata); setEditingItem({ id: item.id, name: item.name, price: Number(item.price), description: item.description || '', discount_percent: item.discount_percent || 0, image_url: item.image_url || '', category_id: item.category_id, preparation_time_minutes: item.preparation_time_minutes || 10, tags: ((item as any).search_tags || []).join(', '), opts: { fulfillment_type: ((item as any).fulfillment_type || 'PREPARE'), quantity_type: ((item as any).quantity_type || 'FIXED'), quantity_options: Array.isArray((item as any).quantity_options) ? (item as any).quantity_options : [] } }); }}>
                                 <Pencil className="w-4 h-4" />
                               </Button>
                             </DialogTrigger>
@@ -391,7 +416,8 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                               </DialogHeader>
                               <form onSubmit={handleUpdateItem} className="space-y-4">
                                 <div className="space-y-2">
-                                  <Label>Food Image</Label>
+                                  <Label>{grocery ? 'Product image' : 'Food image'}</Label>
+                                  {grocery && editingItem ? <ProductPhotoInput value={editingItem.image_url || ''} restaurantId={restaurant.id} productId={editingItem.id} onChange={url => recordPhoto(url, 'edit')} onBusyChange={setEditUploading} /> : <>
                                   <input ref={editFileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleImageUpload(f, 'edit'); }} />
                                   {editingItem?.image_url ? (
                                     <div className="relative rounded-xl overflow-hidden">
@@ -406,6 +432,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                                       <span className="text-sm">{editUploading ? 'Uploading...' : 'Upload Image'}</span>
                                     </button>
                                   )}
+                                  </>}
                                 </div>
                                 <div className="space-y-2">
                                   <Label htmlFor="edit-name">Item Name</Label>
@@ -442,6 +469,7 @@ export function MenuCatalogue({ restaurant }: { restaurant: CatalogueRestaurant 
                                   <Label htmlFor="edit-discount">Discount %</Label>
                                   <Input id="edit-discount" type="number" min="0" max="100" value={editingItem?.discount_percent || ''} onChange={(e) => setEditingItem(prev => prev ? { ...prev, discount_percent: parseFloat(e.target.value) || 0 } : null)} className="rounded-xl" />
                                 </div>
+                                {grocery && editingItem && <ProductMetadataFields value={editMetadata} onChange={setEditMetadata} />}
                                 {grocery && editingItem && <ProductOptionsFields value={editingItem.opts} onChange={opts => setEditingItem(prev => prev ? { ...prev, opts } : null)} />}
                                 {!grocery && editingItem && (
                                   <div className="flex items-center justify-between rounded-xl border border-border p-3">

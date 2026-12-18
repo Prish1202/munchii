@@ -166,6 +166,7 @@ export function MenuPhotoImport({ restaurantId, merchantType, categories }: Prop
           <DialogTitle>Scan {terms.catalog.toLowerCase()} photo</DialogTitle>
           <DialogDescription>{review ? 'Review names and prices. Items are saved as unavailable until you add individual photos and enable them.' : 'Choose a clear photo with item names and prices. The photo stays on your device; scanning tools download on first use.'}</DialogDescription>
         </DialogHeader>
+        {!review && <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm space-y-1"><p className="font-medium">Before you upload</p><p>Write only the item name and its single price directly in front of it, on the same line.</p><p className="font-mono text-xs">Tea — ₹20<br />Veg Sandwich — ₹60</p><p className="text-xs text-muted-foreground">Use clear, well-lit text. Avoid extra descriptions, multiple prices or prices in a separate column. The scanner reads item names and prices only; review every row before saving.</p></div>}
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/bmp" className="hidden" aria-label="Menu photo" onChange={event => {
           const image = event.target.files?.[0]; event.target.value = ''; if (image) chooseFile(image);
         }} />

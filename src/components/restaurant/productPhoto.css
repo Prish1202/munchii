@@ -1,0 +1,8 @@
+.mart-photo-guide{position:relative;width:76px;height:58px;flex-shrink:0;overflow:hidden;border-radius:8px;background:hsl(var(--muted));animation:mart-photo-clean 5s ease-in-out infinite}
+.mart-photo-product{position:absolute;left:23px;top:17px;color:hsl(var(--primary));animation:mart-photo-center 5s ease-in-out infinite}
+.mart-photo-camera{position:absolute;right:3px;bottom:3px;color:hsl(var(--foreground));animation:mart-photo-flash 5s ease-in-out infinite}
+.mart-photo-sun{position:absolute;left:4px;top:3px;color:hsl(var(--primary));animation:mart-photo-flash 5s ease-in-out infinite}
+@keyframes mart-photo-center{0%,15%{transform:translate(-12px,4px) rotate(-12deg)}35%,100%{transform:translate(0,0) rotate(0)}}
+@keyframes mart-photo-clean{0%,45%{background:hsl(var(--muted))}60%,95%{background:white;box-shadow:inset 0 0 0 1px hsl(var(--border))}100%{background:hsl(var(--muted))}}
+@keyframes mart-photo-flash{0%,35%{opacity:1}45%{opacity:.2}50%{opacity:1}65%,95%{opacity:0}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mart-photo-guide,.mart-photo-product,.mart-photo-camera,.mart-photo-sun{animation:none}.mart-photo-guide{background:white}}

@@ -120,6 +120,8 @@ export type Database = {
       menu_items: {
         Row: {
           available: boolean
+          barcode: string | null
+          brand: string | null
           category_id: string | null
           created_at: string
           description: string | null
@@ -127,19 +129,27 @@ export type Database = {
           fulfillment_type: Database["public"]["Enums"]["fulfillment_type"]
           id: string
           image_url: string | null
+          mrp: number | null
           name: string
           preparation_time_minutes: number
           price: number
+          quantity: number | null
           quantity_options: NonNullable<Json>
           quantity_type: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
           search_document: string
           search_tags: string[]
+          section: string | null
+          sku: string | null
+          stock: number | null
+          unit: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           available?: boolean
+          barcode?: string | null
+          brand?: string | null
           category_id?: string | null
           created_at?: string
           description?: string | null
@@ -147,18 +157,26 @@ export type Database = {
           fulfillment_type?: Database["public"]["Enums"]["fulfillment_type"]
           id?: string
           image_url?: string | null
+          mrp?: number | null
           name: string
           preparation_time_minutes?: number
           price: number
+          quantity?: number | null
           quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id: string
           search_document?: string
           search_tags?: string[]
+          section?: string | null
+          sku?: string | null
+          stock?: number | null
+          unit?: string | null
           updated_at?: string
         }
         Update: {
           available?: boolean
+          barcode?: string | null
+          brand?: string | null
           category_id?: string | null
           created_at?: string
           description?: string | null
@@ -166,14 +184,20 @@ export type Database = {
           fulfillment_type?: Database["public"]["Enums"]["fulfillment_type"]
           id?: string
           image_url?: string | null
+          mrp?: number | null
           name?: string
           preparation_time_minutes?: number
           price?: number
+          quantity?: number | null
           quantity_options?: NonNullable<Json>
           quantity_type?: Database["public"]["Enums"]["quantity_type"]
           restaurant_id?: string
           search_document?: string
           search_tags?: string[]
+          section?: string | null
+          sku?: string | null
+          stock?: number | null
+          unit?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1185,6 +1209,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      import_catalogue_csv: {
+        Args: { _restaurant_id: string; _rows: Json }
+        Returns: Json
       }
       is_username_available: { Args: { _username: string }; Returns: boolean }
       menu_item_search_document: {

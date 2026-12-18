@@ -56,14 +56,14 @@ export function useMyMenuItems(restaurantId?: string) {
   return useQuery({
     queryKey: ['my-menu-items', rId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('menu_items')
-        .select('*')
-        .eq('restaurant_id', rId!)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return data as MenuItem[];
+      const items: MenuItem[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await supabase.from('menu_items').select('*').eq('restaurant_id', rId!).order('created_at', { ascending: false }).order('id').range(offset, offset + 499);
+        if (error) throw error;
+        items.push(...data as MenuItem[]);
+        if (data.length < 500) break;
+      }
+      return items;
     },
     enabled: !!rId,
   });
@@ -106,10 +106,12 @@ export function useAddMenuItem(restaurantId?: string) {
       fulfillment_type?: string;
       quantity_type?: string;
       quantity_options?: any;
+      section?: string; brand?: string; mrp?: number; unit?: string; quantity?: number; sku?: string; barcode?: string; stock?: number;
     }) => {
       if (!rId) throw new Error('Outlet not found');
       const { error } = await supabase.from('menu_items').insert({
         restaurant_id: rId,
+        section: item.section, brand: item.brand, mrp: item.mrp, unit: item.unit, quantity: item.quantity, sku: item.sku, barcode: item.barcode, stock: item.stock,
         name: item.name,
         price: item.price,
         description: item.description || null,
