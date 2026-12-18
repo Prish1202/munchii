@@ -20,3 +20,8 @@
 - [ ] Verify shopping and merchant order displays with real signed-in accounts and payments — blocked by externally managed sign-in access; simulated UI checks passed.
 - [x] Require an outlet photo/logo after approval and before going online; remove stock outlet image fallbacks. Approval starts offline; upload, online toggle and database guard verified with tests and simulated browser flow.
 - [x] Simplify merchant pause/resume controls with 30-minute, 1-hour and indefinite pauses; saving, feedback, resume and automatic timed state verified in the preview.
+
+- [ ] Add Mart CSV template, validation preview, safe batches and downloadable results.
+- [ ] Add commercially licensed on-device photo processing, preview choices and compact photo guidance.
+- [ ] Clarify menu scan photo instructions.
+- [ ] Verify imports, image processing and mobile error paths; photo storage choice pending.
