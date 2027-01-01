@@ -160,6 +160,11 @@ export type Database = {
           id: boolean
           redemption_cap_percent: number
           same_outlet_coin_value: number
+          transfer_daily_limit: number
+          transfer_hourly_count: number
+          transfer_max_coins: number
+          transfer_min_coins: number
+          transfer_monthly_limit: number | null
           updated_at: string
           updated_by: string | null
         }
@@ -173,6 +178,11 @@ export type Database = {
           id?: boolean
           redemption_cap_percent?: number
           same_outlet_coin_value?: number
+          transfer_daily_limit?: number
+          transfer_hourly_count?: number
+          transfer_max_coins?: number
+          transfer_min_coins?: number
+          transfer_monthly_limit?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -185,6 +195,11 @@ export type Database = {
           id?: boolean
           redemption_cap_percent?: number
           same_outlet_coin_value?: number
+          transfer_daily_limit?: number
+          transfer_hourly_count?: number
+          transfer_max_coins?: number
+          transfer_min_coins?: number
+          transfer_monthly_limit?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1312,6 +1327,15 @@ export type Database = {
         Args: { _earn_id: string; _merchant_percent: number }
         Returns: undefined
       }
+      _redeem_coins: {
+        Args: {
+          _coins: number
+          _order_id: string
+          _sources: Json
+          _user: string
+        }
+        Returns: number
+      }
       can_cleanup_product_photo: {
         Args: { _file_path: string }
         Returns: boolean
@@ -1333,6 +1357,23 @@ export type Database = {
           bank_name: string
           ifsc_code: string
           upi_id: string
+        }[]
+      }
+      get_coin_transfer_eligibility: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_age_days: number
+          completed_orders: number
+          daily_limit: number
+          daily_used: number
+          eligible: boolean
+          has_phone: boolean
+          hourly_count: number
+          hourly_used: number
+          max_coins: number
+          min_coins: number
+          monthly_limit: number
+          monthly_used: number
         }[]
       }
       get_customer_phone_for_owner: {
@@ -1441,6 +1482,18 @@ export type Database = {
           value_amount: number
         }[]
       }
+      quote_coin_redemption_sources: {
+        Args: { _max_value?: number; _restaurant_id: string; _sources: Json }
+        Returns: {
+          available_coins: number
+          is_valid: boolean
+          max_value: number
+          message: string
+          sources: Json
+          total_coins: number
+          value_amount: number
+        }[]
+      }
       recalc_order_total: { Args: { _order_id: string }; Returns: undefined }
       record_coin_settlement: {
         Args: { _order_id: string }
@@ -1448,6 +1501,10 @@ export type Database = {
       }
       redeem_coins: {
         Args: { _coins: number; _order_id?: string }
+        Returns: number
+      }
+      redeem_coins_by_source: {
+        Args: { _order_id: string; _sources: Json }
         Returns: number
       }
       reverse_order_coin_entries: {
@@ -1462,6 +1519,16 @@ export type Database = {
           name: string
           username: string
         }[]
+      }
+      set_coin_transfer_limits: {
+        Args: {
+          _daily_limit: number
+          _hourly_count: number
+          _max_coins: number
+          _min_coins: number
+          _monthly_limit: number
+        }
+        Returns: undefined
       }
       set_grocery_coin_funding: {
         Args: { _merchant_percent: number }
