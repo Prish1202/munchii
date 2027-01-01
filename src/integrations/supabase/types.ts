@@ -1482,20 +1482,15 @@ export type Database = {
           total_count: number
         }[]
       }
-      transfer_coins:
-        | {
-            Args: { _coins: number; _recipient_id: string; _sender_id: string }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              _coins: number
-              _recipient_id: string
-              _sender_id: string
-              _transfer_id?: string
-            }
-            Returns: undefined
-          }
+      transfer_coins: {
+        Args: {
+          _coins: number
+          _recipient_id: string
+          _sender_id: string
+          _transfer_id?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "customer" | "restaurant" | "admin" | "staff"
