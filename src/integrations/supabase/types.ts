@@ -1308,6 +1308,10 @@ export type Database = {
       }
       _pii_key: { Args: Record<PropertyKey, never>; Returns: string }
       _pii_mask: { Args: { v: string }; Returns: string }
+      _record_grocery_coin_funding: {
+        Args: { _earn_id: string; _merchant_percent: number }
+        Returns: undefined
+      }
       can_cleanup_product_photo: {
         Args: { _file_path: string }
         Returns: boolean
@@ -1427,10 +1431,28 @@ export type Database = {
         Args: { _pickup: string; _restaurant_id: string }
         Returns: boolean
       }
+      quote_coin_redemption: {
+        Args: { _coins: number; _max_value?: number; _restaurant_id: string }
+        Returns: {
+          available_coins: number
+          max_coins: number
+          max_value: number
+          requested_coins: number
+          value_amount: number
+        }[]
+      }
       recalc_order_total: { Args: { _order_id: string }; Returns: undefined }
+      record_coin_settlement: {
+        Args: { _order_id: string }
+        Returns: undefined
+      }
       redeem_coins: {
         Args: { _coins: number; _order_id?: string }
         Returns: number
+      }
+      reverse_order_coin_entries: {
+        Args: { _order_id: string }
+        Returns: undefined
       }
       search_profiles_by_username: {
         Args: { _q: string }
@@ -1440,6 +1462,10 @@ export type Database = {
           name: string
           username: string
         }[]
+      }
+      set_grocery_coin_funding: {
+        Args: { _merchant_percent: number }
+        Returns: number
       }
       smart_food_search: {
         Args: {
@@ -1456,10 +1482,20 @@ export type Database = {
           total_count: number
         }[]
       }
-      transfer_coins: {
-        Args: { _coins: number; _recipient_id: string; _sender_id: string }
-        Returns: undefined
-      }
+      transfer_coins:
+        | {
+            Args: { _coins: number; _recipient_id: string; _sender_id: string }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              _coins: number
+              _recipient_id: string
+              _sender_id: string
+              _transfer_id?: string
+            }
+            Returns: undefined
+          }
     }
     Enums: {
       app_role: "customer" | "restaurant" | "admin" | "staff"
