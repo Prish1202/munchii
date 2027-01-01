@@ -163,7 +163,7 @@ export function DashboardLayout({ children, headerLeft }: DashboardLayoutProps) 
         <aside className="hidden md:flex w-60 flex-col border-r border-border/70 bg-sidebar/80 min-h-[calc(100vh-4rem)] p-4 justify-between">
           <nav className="space-y-1.5">
             {navItems.map((item) => {
-              const isActive = location.pathname === item.href || (item.href === '/restaurant/more' && ['/restaurant/settings', '/restaurant/payouts', '/restaurant/notifications', '/restaurant/notification-settings'].some(path => location.pathname.startsWith(path)));
+              const isActive = location.pathname === item.href || (item.href === '/restaurant/more' && ['/restaurant/settings', '/restaurant/payouts', '/restaurant/notifications', '/restaurant/notification-settings', '/restaurant/coin-studio'].some(path => location.pathname.startsWith(path)));
               return (
                 <Link
                   key={item.href + item.label}
@@ -251,7 +251,7 @@ export function DashboardLayout({ children, headerLeft }: DashboardLayoutProps) 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/80 glass-strong z-50 safe-area-bottom">
         <div className={cn('grid gap-1 px-2 py-2', user.role === 'admin' ? 'grid-cols-8' : user.role === 'customer' ? 'grid-cols-4' : 'grid-cols-4')}>
           {navItems.map((item) => {
-            const isActive = location.pathname === item.href || (item.href === '/restaurant/more' && ['/restaurant/settings', '/restaurant/payouts', '/restaurant/notifications', '/restaurant/notification-settings'].some(path => location.pathname.startsWith(path)));
+            const isActive = location.pathname === item.href || (item.href === '/restaurant/more' && ['/restaurant/settings', '/restaurant/payouts', '/restaurant/notifications', '/restaurant/notification-settings', '/restaurant/coin-studio'].some(path => location.pathname.startsWith(path)));
             return (
               <Link
                 key={item.href + item.label}

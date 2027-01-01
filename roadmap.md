@@ -29,6 +29,7 @@
 - [x] Move outlet identity and new-order pause controls into the shared merchant header on every management view.
 - [x] Add Active, Scheduled and Past merchant order views with chronological pickup-slot groups while preserving order photos and actions.
 
-- [ ] Extend the existing Coins wallet and ledger with outlet-aware earning, redemption, transfers, reversals and grocery funding/settlement.
-- [ ] Add Merchant Coin Studio and Munchii-only controls for Coin rules, cross-outlet participation and the unset grocery funding split.
-- [ ] Verify Coin calculations, duplicate protection, mobile merchant/customer flows and existing order/payment behavior.
+- [x] Extend the existing Coins wallet and ledger with outlet-aware earning, redemption, transfers, reversals and grocery funding/settlement.
+- [x] Add Merchant Coin Studio and Munchii-only controls for Coin rules, cross-outlet participation and the unset grocery funding split.
+- [x] Verify Coin calculations and duplicate-protection paths with 38 tests, mobile merchant/customer checks and deployed server functions.
+- [ ] Verify real signed-in Coin redemption, order completion and payment behavior — external user-managed sign-in access is unavailable; simulated checks passed.

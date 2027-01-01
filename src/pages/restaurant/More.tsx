@@ -13,6 +13,7 @@ import {
   UserRound,
   Users,
   Wallet,
+  Coins,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { merchantTerms } from '@/lib/merchantTerms';
@@ -30,6 +31,7 @@ const groups = [
     label: 'Manage',
     items: [
       { title: 'Business', description: 'Outlet details, photo, visibility and hours', href: '/restaurant/settings?section=business', icon: Building2 },
+      { title: 'Coin Studio', description: 'Coin name, colour and icon', href: '/restaurant/coin-studio', icon: Coins },
       { title: 'Ordering & Pickup', description: 'Pickup slots, capacity and order controls', href: '/restaurant/settings?section=ordering', icon: SlidersHorizontal },
       { title: 'Manage Staff', description: 'Staff accounts, outlet code and passwords', href: '/restaurant/staff', icon: Users },
       { title: 'Notifications', description: 'Order alerts, sound and vibration', href: '/restaurant/notification-settings', icon: Bell },

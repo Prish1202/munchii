@@ -36,7 +36,8 @@ serve(async (req) => {
     const senderId = claimsData?.claims?.sub;
     if (claimsErr || !senderId) return json({ error: "Invalid token" }, 401);
 
-    const { username, coins } = await req.json();
+    const body = await req.json();
+    const { username, coins } = body;
 
     // Input validation
     if (!username || typeof username !== "string" || username.trim().length === 0) {
@@ -79,31 +80,22 @@ serve(async (req) => {
     if (recipErr || !recipient) return json({ error: "User not found" }, 404);
     if (recipient.id === senderId) return json({ error: "Cannot transfer to yourself" }, 400);
 
-    // Atomic transfer using the DB function
+    const suppliedTransferId = typeof body.transferId === "string" ? body.transferId : "";
+    const transferId = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(suppliedTransferId) ? suppliedTransferId : crypto.randomUUID();
     const { error: transferErr } = await adminClient.rpc("transfer_coins", {
       _sender_id: senderId,
       _recipient_id: recipient.id,
       _coins: coins,
+      _transfer_id: transferId,
     });
 
     if (transferErr) {
       console.error("Transfer RPC error:", transferErr);
-      if (transferErr.message.includes("Insufficient")) {
-        return json({ error: "Insufficient balance" }, 400);
-      }
+      if (transferErr.message.includes("Insufficient")) return json({ error: "Insufficient balance" }, 400);
       return json({ error: "Transfer failed. Please try again." }, 500);
     }
 
-    // Log transactions for both users
-    await adminClient.from("coin_transactions").insert([
-      { user_id: senderId, coins, type: "transfer" },
-      { user_id: recipient.id, coins, type: "earn" },
-    ]);
-
-    return json({
-      success: true,
-      message: `Sent ${coins} coins to @${cleanUsername}`,
-    });
+    return json({ success: true, message: `Sent ${coins} Coins to @${cleanUsername}` });
   } catch (err) {
     console.error("Transfer error:", err);
     return json({ error: "Transfer failed. Please try again." }, 500);

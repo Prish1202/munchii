@@ -25,6 +25,7 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
   const [coins, setCoins] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [expanded, setExpanded] = useState(!!prefillUsername);
+  const transferIdRef = useRef<string | null>(null);
   const [suggestions, setSuggestions] = useState<ProfileSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -78,12 +79,13 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
   const handleTransfer = async () => {
     if (!isValid) return;
     setIsSending(true);
+    if (!transferIdRef.current) transferIdRef.current = crypto.randomUUID();
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Not authenticated');
 
       const res = await supabase.functions.invoke('transfer-coins', {
-        body: { username: normalizedUsername, coins: coinsNum },
+        body: { username: normalizedUsername, coins: coinsNum, transferId: transferIdRef.current },
       });
 
       if (res.error) {
@@ -104,12 +106,14 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success(`🎁 ${coins} points sent to @${normalizedUsername}!`);
+        toast.success(`🎁 ${coins} Coins sent to @${normalizedUsername}!`);
+        transferIdRef.current = null;
         setUsername('');
         setCoins('');
         setExpanded(false);
         queryClient.invalidateQueries({ queryKey: ['wallet'] });
         queryClient.invalidateQueries({ queryKey: ['coin-transactions'] });
+        queryClient.invalidateQueries({ queryKey: ['coin-lots'] });
       }
     } catch (err: any) {
       toast.error(err.message || 'Transfer failed');
@@ -138,7 +142,7 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
         <Input
           placeholder="Recipient's @username"
           value={username}
-          onChange={(e) => setUsername(e.target.value.replace(/\s/g, '').replace(/^@+/, ''))}
+          onChange={(e) => { transferIdRef.current = null; setUsername(e.target.value.replace(/\s/g, '').replace(/^@+/, '')); }}
           maxLength={50}
           onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
         />
@@ -174,7 +178,7 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
         type="number"
         placeholder="Amount (min 10)"
         value={coins}
-        onChange={(e) => setCoins(e.target.value)}
+        onChange={(e) => { transferIdRef.current = null; setCoins(e.target.value); }}
         min={10}
         max={availableCoins}
       />
@@ -188,7 +192,7 @@ export function CoinTransfer({ availableCoins, prefillUsername }: CoinTransferPr
         <Button
           variant="ghost"
           className="flex-1"
-          onClick={() => { setExpanded(false); setUsername(''); setCoins(''); }}
+          onClick={() => { setExpanded(false); setUsername(''); setCoins(''); transferIdRef.current = null; }}
         >
           Cancel
         </Button>

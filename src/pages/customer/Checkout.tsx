@@ -10,14 +10,15 @@ import { useCreateOrder } from '@/hooks/useOrders';
 import { useRazorpay, checkOrderPaid } from '@/hooks/useRazorpay';
 import { XCircle, AlertTriangle, ArrowLeft, Phone, CreditCard, Banknote, Loader2, Coins, Clock3 } from 'lucide-react';
 import { ProductImage } from '@/components/customer/ProductImage';
-import { useMenuItems } from '@/hooks/useRestaurants';
+import { useMenuItems, useRestaurant } from '@/hooks/useRestaurants';
 import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { cn } from '@/lib/utils';
-import { useWallet, useRedeemCoins } from '@/hooks/useWallet';
+import { useWallet, useRedeemCoins, useCoinRedemptionQuote } from '@/hooks/useWallet';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAvailablePickupWindows } from '@/hooks/useAvailablePickupWindows';
 import { formatPickupWindow } from '@/lib/pickupWindows';
+import { rewardRateFor } from '@/lib/coinProgram';
 
 const PAYMENT_METHODS = [
   { id: 'razorpay', label: 'Pay Online (UPI / Card)', icon: CreditCard },
@@ -41,6 +42,7 @@ export default function Checkout() {
   } = useCart();
   useMenuCatalogueRealtime(restaurantId ?? undefined);
   const { data: catalogue } = useMenuItems(restaurantId ?? '');
+  const { data: restaurant } = useRestaurant(restaurantId ?? '');
   const createOrder = useCreateOrder();
   const { initiatePayment, isProcessing: isRazorpayProcessing } = useRazorpay();
 
@@ -106,13 +108,16 @@ export default function Checkout() {
 
   const subtotalWithFees = totalAmount + PLATFORM_FEE;
   const availableCoins = wallet?.total_coins || 0;
-  const maxCoinDiscount = Math.min(availableCoins, Math.floor(subtotalWithFees * 0.5));
-  const parsedCoinInput = Math.min(Math.max(parseInt(coinInputValue) || 0, 0), maxCoinDiscount);
-  const coinDiscount = useCoins ? parsedCoinInput : 0;
-  const grandTotal = subtotalWithFees - coinDiscount;
-  const estimatedPoints = Math.round(totalAmount * 0.03);
+  const maxCoinValue = Math.floor(subtotalWithFees * 0.5);
+  const requestedCoins = Math.max(parseInt(coinInputValue) || 0, 0);
+  const { data: coinQuote } = useCoinRedemptionQuote(restaurantId ?? '', requestedCoins, maxCoinValue, !!restaurantId && availableCoins > 0);
+  const maxCoins = coinQuote?.max_coins ?? 0;
+  const parsedCoinInput = Math.min(requestedCoins, maxCoins);
+  const coinDiscount = useCoins ? Number(coinQuote?.value_amount ?? 0) : 0;
+  const grandTotal = Math.max(subtotalWithFees - coinDiscount, 0);
+  const estimatedPoints = Math.round(totalAmount * rewardRateFor(restaurant?.merchant_type));
 
-  const canPlace = phone.trim().length >= 10 && items.length > 0 && !!pickupTime;
+  const canPlace = phone.trim().length >= 10 && items.length > 0 && !!pickupTime && (!useCoins || requestedCoins === 0 || !!coinQuote);
 
   const handlePlaceOrder = async () => {
     if (!restaurantId || !canPlace) {
@@ -155,8 +160,8 @@ export default function Checkout() {
         });
         orderId = order.id;
         setPendingOrderId(order.id);
-        if (coinDiscount > 0) {
-          await redeemCoins.mutateAsync({ coins: coinDiscount, orderId: order.id });
+        if (useCoins && parsedCoinInput > 0) {
+          await redeemCoins.mutateAsync({ coins: parsedCoinInput, orderId: order.id });
         }
       }
 
@@ -276,7 +281,7 @@ export default function Checkout() {
               onClick={() => {
                 const next = !useCoins;
                 setUseCoins(next);
-                if (next && !coinInputValue) setCoinInputValue(String(maxCoinDiscount));
+                if (next && !coinInputValue && maxCoins > 0) setCoinInputValue(String(maxCoins));
               }}
               className={cn(
                 'w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors',
@@ -286,9 +291,9 @@ export default function Checkout() {
               <div className="flex items-center gap-3">
                 <Coins className={cn('w-5 h-5', useCoins ? 'text-primary' : 'text-muted-foreground')} />
                 <div className="text-left">
-                  <span className="text-sm font-medium">Use Points</span>
+                  <span className="text-sm font-medium">Use Coins</span>
                   <p className="text-xs text-muted-foreground">
-                    Balance: {availableCoins} pts · Max: {maxCoinDiscount} pts (50% cap)
+                    Balance: {availableCoins} Coins · Max: {maxCoins} Coins (50% cap)
                   </p>
                 </div>
               </div>
@@ -304,14 +309,14 @@ export default function Checkout() {
                 <Input
                   type="number"
                   min={0}
-                  max={maxCoinDiscount}
+                  max={maxCoins}
                   value={coinInputValue}
                   onChange={e => setCoinInputValue(e.target.value)}
-                  placeholder={`Enter points (max ${maxCoinDiscount})`}
+                  placeholder={`Enter Coins (max ${maxCoins})`}
                   className="flex-1 rounded-xl"
                 />
                 <button
-                  onClick={() => setCoinInputValue(String(maxCoinDiscount))}
+                  onClick={() => setCoinInputValue(String(maxCoins))}
                   className="text-xs font-semibold text-primary hover:underline whitespace-nowrap"
                 >
                   Use Max
@@ -320,7 +325,7 @@ export default function Checkout() {
             )}
             {useCoins && parsedCoinInput > 0 && (
               <p className="text-xs text-primary font-medium px-1">
-                Saving ₹{parsedCoinInput} with {parsedCoinInput} points
+                Saving ₹{coinDiscount.toFixed(2)} with {parsedCoinInput} Coins
               </p>
             )}
           </section>
@@ -357,8 +362,8 @@ export default function Checkout() {
           </div>
           {coinDiscount > 0 && (
             <div className="flex justify-between text-primary">
-              <span className="text-muted-foreground">Points Discount</span>
-              <span>-₹{coinDiscount}</span>
+              <span className="text-muted-foreground">Coins Discount</span>
+              <span>-₹{coinDiscount.toFixed(2)}</span>
             </div>
           )}
           <Separator />
@@ -370,7 +375,7 @@ export default function Checkout() {
             <div className="flex items-center gap-2 text-xs text-primary bg-primary/5 rounded-lg px-3 py-2 mt-2">
               <Coins className="w-4 h-4" />
               <span>
-                You'll earn <strong>+{estimatedPoints} Coins</strong> (3% of item total) after pickup
+                You'll earn <strong>+{estimatedPoints} Coins</strong> ({restaurant?.merchant_type === 'grocery' ? '1%' : '3%'} of item total) after pickup
               </span>
             </div>
           )}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAdminRestaurants, useVerifyRestaurant } from '@/hooks/useAdminData';
-import { Search, Store, Clock, CheckCircle, XCircle, Eye, Building, User, Landmark, ShoppingBag, TrendingUp } from 'lucide-react';
+import { Search, Store, Clock, CheckCircle, XCircle, Eye, Building, User, Landmark, ShoppingBag, TrendingUp, Coins } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -21,6 +22,23 @@ const STATUS_CONFIG: Record<string, { label: string; color: string; icon: typeof
   verified: { label: 'Verified', color: 'bg-primary text-primary-foreground', icon: CheckCircle },
   rejected: { label: 'Rejected', color: 'bg-destructive text-destructive-foreground', icon: XCircle },
 };
+
+
+function CrossOutletCoinsToggle({ restaurantId, enabled }: { restaurantId: string; enabled: boolean }) {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from('restaurants').update({ cross_outlet_coins_enabled: !enabled } as any).eq('id', restaurantId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin'] });
+      toast.success('Cross-outlet Coin setting updated');
+    },
+    onError: (error: any) => toast.error('Could not update Coin setting', { description: error?.message }),
+  });
+  return <Switch checked={enabled} disabled={mutation.isPending} onCheckedChange={() => mutation.mutate()} aria-label="Accept Coins from other outlets" />;
+}
 
 function CommissionToggle({ restaurantId, enabled }: { restaurantId: string; enabled: boolean }) {
   const qc = useQueryClient();
@@ -93,9 +111,9 @@ export default function AdminRestaurants() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold">Restaurant Management</h1>
-          <p className="text-muted-foreground">Verify and manage restaurant partners</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h1 className="text-2xl font-bold">Restaurant Management</h1><p className="text-muted-foreground">Verify and manage restaurant partners</p></div>
+          <Link to="/admin/coins"><Button variant="outline" size="sm"><Coins className="mr-2 h-4 w-4" />Coin controls</Button></Link>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-4">
@@ -263,6 +281,7 @@ export default function AdminRestaurants() {
               </div>
 
               <CommissionToggle restaurantId={selected.id} enabled={(selected as any).commission_enabled !== false} />
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="text-sm font-semibold">Cross-outlet Coins</p><p className="text-xs text-muted-foreground">Allow customers to spend Coins issued by other outlets here.</p></div><CrossOutletCoinsToggle restaurantId={selected.id} enabled={(selected as any).cross_outlet_coins_enabled !== false} /></div>
 
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold flex items-center gap-2">

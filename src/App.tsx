@@ -56,6 +56,7 @@ import RestaurantNotificationSettings from "./pages/restaurant/NotificationSetti
 import RestaurantOnboarding from "./pages/restaurant/Onboarding";
 import RestaurantPayouts from "./pages/restaurant/Payouts";
 import RestaurantMore from "./pages/restaurant/More";
+import RestaurantCoinStudio from "./pages/restaurant/CoinStudio";
 import RestaurantAgreements from "./pages/restaurant/Agreements";
 import RestaurantStaff from "./pages/restaurant/Staff";
 import StaffDashboard from "./pages/staff/Dashboard";
@@ -78,6 +79,7 @@ import AdminOrders from "./pages/admin/Orders";
 import AdminPayouts from "./pages/admin/Payouts";
 import AdminRefunds from "./pages/admin/Refunds";
 import AdminAreaRequests from "./pages/admin/AreaRequests";
+import AdminCoins from "./pages/admin/Coins";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -190,6 +192,7 @@ const App = () => {
               <Route path="/staff" element={<ProtectedRoute allowedRoles={['staff']}><StaffDashboard /></ProtectedRoute>} />
               <Route path="/staff/*" element={<Navigate to="/staff" replace />} />
               <Route path="/restaurant/more" element={<ProtectedRoute allowedRoles={['restaurant']}><OnboardingGuard><RestaurantMore /></OnboardingGuard></ProtectedRoute>} />
+              <Route path="/restaurant/coin-studio" element={<ProtectedRoute allowedRoles={['restaurant']}><OnboardingGuard><RestaurantCoinStudio /></OnboardingGuard></ProtectedRoute>} />
               <Route path="/restaurant/notifications" element={<ProtectedRoute allowedRoles={['restaurant']}><RestaurantNotifications /></ProtectedRoute>} />
               <Route path="/restaurant/notification-settings" element={<ProtectedRoute allowedRoles={['restaurant']}><RestaurantNotificationSettings /></ProtectedRoute>} />
               <Route path="/restaurant/*" element={<ProtectedRoute allowedRoles={['restaurant']}><OnboardingGuard><RestaurantDashboard /></OnboardingGuard></ProtectedRoute>} />
@@ -198,6 +201,7 @@ const App = () => {
               <Route path="/admin" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute allowedRoles={['admin']}><AdminUsers /></ProtectedRoute>} />
               <Route path="/admin/restaurants" element={<ProtectedRoute allowedRoles={['admin']}><AdminRestaurants /></ProtectedRoute>} />
+              <Route path="/admin/coins" element={<ProtectedRoute allowedRoles={['admin']}><AdminCoins /></ProtectedRoute>} />
               <Route path="/admin/menu" element={<ProtectedRoute allowedRoles={['admin']}><AdminMenuManagement /></ProtectedRoute>} />
               <Route path="/admin/orders" element={<ProtectedRoute allowedRoles={['admin']}><AdminOrders /></ProtectedRoute>} />
               <Route path="/admin/payouts" element={<ProtectedRoute allowedRoles={['admin']}><AdminPayouts /></ProtectedRoute>} />

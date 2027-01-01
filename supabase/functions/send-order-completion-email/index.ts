@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     // Fetch order with restaurant details
     const { data: order, error: orderErr } = await supabaseAdmin
       .from('orders')
-      .select('*, restaurant:restaurants(name, address)')
+      .select('*, restaurant:restaurants(name, address, merchant_type)')
       .eq('id', orderId)
       .single()
 
@@ -85,10 +85,19 @@ Deno.serve(async (req) => {
       .select('*, menu_item:menu_items(name)')
       .eq('order_id', orderId)
 
-    // Calculate coins earned
+    // Read the ledger amount so food and grocery rewards stay consistent.
     const platformFee = 3
     const itemTotal = Math.max(Number(order.total_amount) - platformFee, 0)
-    const coinsEarned = Math.round(itemTotal * 0.03)
+    const { data: earnedRows } = await supabaseAdmin.from('coin_transactions')
+      .select('coins').eq('order_id', orderId).eq('type', 'earn')
+    const { data: coinSettings } = await supabaseAdmin.from('coin_program_settings')
+      .select('food_reward_rate, grocery_reward_rate').eq('id', true).maybeSingle()
+    const rate = order.restaurant?.merchant_type === 'grocery'
+      ? Number(coinSettings?.grocery_reward_rate ?? 0.01)
+      : Number(coinSettings?.food_reward_rate ?? 0.03)
+    const coinsEarned = earnedRows?.length
+      ? earnedRows.reduce((sum: number, row: { coins: number }) => sum + Number(row.coins), 0)
+      : Math.round(itemTotal * rate)
 
     const customerName = profile?.name || 'Valued Customer'
     const restaurantName = order.restaurant?.name || 'Restaurant'
