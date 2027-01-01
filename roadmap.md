@@ -28,3 +28,7 @@
 - [ ] Verify real signed-in merchant saves and Backblaze deletion permissions, plus a physical Android device — external user-managed sign-in prevents minting a test session; browser simulation and rollback-only database checks passed.
 - [x] Move outlet identity and new-order pause controls into the shared merchant header on every management view.
 - [x] Add Active, Scheduled and Past merchant order views with chronological pickup-slot groups while preserving order photos and actions.
+
+- [ ] Extend the existing Coins wallet and ledger with outlet-aware earning, redemption, transfers, reversals and grocery funding/settlement.
+- [ ] Add Merchant Coin Studio and Munchii-only controls for Coin rules, cross-outlet participation and the unset grocery funding split.
+- [ ] Verify Coin calculations, duplicate protection, mobile merchant/customer flows and existing order/payment behavior.
