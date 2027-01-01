@@ -13,7 +13,7 @@ import { ProductImage } from '@/components/customer/ProductImage';
 import { useMenuItems, useRestaurant } from '@/hooks/useRestaurants';
 import { useMenuCatalogueRealtime } from '@/hooks/useMenuCatalogueRealtime';
 import { cn } from '@/lib/utils';
-import { useWallet, useRedeemCoins, useCoinRedemptionQuote } from '@/hooks/useWallet';
+import { useWallet, useCoinLots, useCoinProgramSettings, useCoinSourceRedemptionQuote, useRedeemCoinsBySource, type CoinSourceSelection } from '@/hooks/useWallet';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAvailablePickupWindows } from '@/hooks/useAvailablePickupWindows';
@@ -47,7 +47,9 @@ export default function Checkout() {
   const { initiatePayment, isProcessing: isRazorpayProcessing } = useRazorpay();
 
   const { data: wallet } = useWallet();
-  const redeemCoins = useRedeemCoins();
+  const { data: coinLots } = useCoinLots();
+  const { data: coinSettings } = useCoinProgramSettings();
+  const redeemCoinsBySource = useRedeemCoinsBySource();
 
   const [phone, setPhone] = useState(user?.phone || '');
   const [payment, setPayment] = useState('razorpay');
@@ -82,7 +84,7 @@ export default function Checkout() {
   const completedRef = useRef(false);
   const [payError, setPayError] = useState<null | 'cancelled' | 'failed'>(null);
   const [useCoins, setUseCoins] = useState(false);
-  const [coinInputValue, setCoinInputValue] = useState('');
+  const [sourceAmounts, setSourceAmounts] = useState<Record<string, string>>({});
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -108,16 +110,46 @@ export default function Checkout() {
 
   const subtotalWithFees = totalAmount + PLATFORM_FEE;
   const availableCoins = wallet?.total_coins || 0;
-  const maxCoinValue = Math.floor(subtotalWithFees * 0.5);
-  const requestedCoins = Math.max(parseInt(coinInputValue) || 0, 0);
-  const { data: coinQuote } = useCoinRedemptionQuote(restaurantId ?? '', requestedCoins, maxCoinValue, !!restaurantId && availableCoins > 0);
-  const maxCoins = coinQuote?.max_coins ?? 0;
-  const parsedCoinInput = Math.min(requestedCoins, maxCoins);
-  const coinDiscount = useCoins ? Number(coinQuote?.value_amount ?? 0) : 0;
+  const sameCoinValue = Number(coinSettings?.same_outlet_coin_value ?? 1);
+  const crossCoinValue = Number(coinSettings?.cross_outlet_coin_value ?? 0.5);
+  const redemptionCapPercent = Number(coinSettings?.redemption_cap_percent ?? 50);
+  const maxCoinValue = Math.floor(subtotalWithFees * redemptionCapPercent / 100);
+  const coinSources = useMemo(() => {
+    const grouped = new Map<string, { key: string; restaurantId: string | null; name: string; available: number }>();
+    for (const lot of coinLots ?? []) {
+      const available = Number(lot.remaining_coins) || 0;
+      if (available <= 0) continue;
+      const key = lot.restaurant_id || 'legacy';
+      const existing = grouped.get(key);
+      if (existing) existing.available += available;
+      else grouped.set(key, { key, restaurantId: lot.restaurant_id, name: lot.restaurant?.name || 'Unassigned Coins', available });
+    }
+    const crossEnabled = (restaurant as any)?.cross_outlet_coins_enabled !== false;
+    return Array.from(grouped.values())
+      .filter((source) => source.restaurantId === restaurantId || source.restaurantId === null || crossEnabled)
+      .sort((a, b) => {
+        const rank = (source: typeof a) => source.restaurantId === restaurantId ? 0 : source.restaurantId === null ? 1 : 2;
+        return rank(a) - rank(b) || a.name.localeCompare(b.name);
+      });
+  }, [coinLots, restaurantId, restaurant]);
+  const selectedSources = useMemo<CoinSourceSelection[]>(() => coinSources.map((source) => ({
+    restaurant_id: source.restaurantId,
+    coins: Math.max(Number(sourceAmounts[source.key]) || 0, 0),
+  })).filter((source) => source.coins > 0), [coinSources, sourceAmounts]);
+  const requestedCoins = selectedSources.reduce((sum, source) => sum + source.coins, 0);
+  const localCoinDiscount = selectedSources.reduce((sum, source) => sum + source.coins * (source.restaurant_id === restaurantId || source.restaurant_id === null ? sameCoinValue : crossCoinValue), 0);
+  const { data: coinQuote, isError: coinQuoteError } = useCoinSourceRedemptionQuote(restaurantId ?? '', selectedSources, maxCoinValue, !!restaurantId && useCoins && selectedSources.length > 0);
+  const coinDiscount = useCoins ? Number(coinQuote?.value_amount ?? localCoinDiscount) : 0;
   const grandTotal = Math.max(subtotalWithFees - coinDiscount, 0);
   const estimatedPoints = Math.round(totalAmount * rewardRateFor(restaurant?.merchant_type));
-
-  const canPlace = phone.trim().length >= 10 && items.length > 0 && !!pickupTime && (!useCoins || requestedCoins === 0 || !!coinQuote);
+  const rateForSource = (sourceId: string | null) => sourceId === restaurantId || sourceId === null ? sameCoinValue : crossCoinValue;
+  const maxForSource = (source: { key: string; restaurantId: string | null; available: number }) => {
+    const otherValue = selectedSources.filter((selected) => (selected.restaurant_id || 'legacy') !== source.key).reduce((sum, selected) => sum + selected.coins * rateForSource(selected.restaurant_id), 0);
+    const remainingValue = Math.max(maxCoinValue - otherValue, 0);
+    return Math.max(0, Math.min(source.available, Math.floor(remainingValue / rateForSource(source.restaurantId))));
+  };
+  const sourcesAreWhole = selectedSources.every((source) => Number.isInteger(source.coins) && source.coins > 0);
+  const canPlace = phone.trim().length >= 10 && items.length > 0 && !!pickupTime && (!useCoins || selectedSources.length === 0 || (sourcesAreWhole && !!coinQuote?.is_valid));
 
   const handlePlaceOrder = async () => {
     if (!restaurantId || !canPlace) {
@@ -160,8 +192,8 @@ export default function Checkout() {
         });
         orderId = order.id;
         setPendingOrderId(order.id);
-        if (useCoins && parsedCoinInput > 0) {
-          await redeemCoins.mutateAsync({ coins: parsedCoinInput, orderId: order.id });
+        if (useCoins && selectedSources.length > 0) {
+          await redeemCoinsBySource.mutateAsync({ orderId: order.id, sources: selectedSources });
         }
       }
 
@@ -281,52 +313,61 @@ export default function Checkout() {
               onClick={() => {
                 const next = !useCoins;
                 setUseCoins(next);
-                if (next && !coinInputValue && maxCoins > 0) setCoinInputValue(String(maxCoins));
+                if (!next) setSourceAmounts({});
               }}
-              className={cn(
-                'w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors',
-                useCoins ? 'border-primary bg-primary/5' : 'border-border'
-              )}
+              className={cn('w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-colors', useCoins ? 'border-primary bg-primary/5' : 'border-border')}
             >
               <div className="flex items-center gap-3">
                 <Coins className={cn('w-5 h-5', useCoins ? 'text-primary' : 'text-muted-foreground')} />
                 <div className="text-left">
                   <span className="text-sm font-medium">Use Coins</span>
-                  <p className="text-xs text-muted-foreground">
-                    Balance: {availableCoins} Coins · Max: {maxCoins} Coins (50% cap)
-                  </p>
+                  <p className="text-xs text-muted-foreground">Balance: {availableCoins} Coins · Maximum discount ₹{maxCoinValue} ({redemptionCapPercent}% cap)</p>
                 </div>
               </div>
-              <div
-                className={cn(
-                  'w-5 h-5 rounded-full border-2 transition-colors',
-                  useCoins ? 'bg-primary border-primary' : 'border-muted-foreground/40'
-                )}
-              />
+              <div className={cn('w-5 h-5 rounded-full border-2 transition-colors', useCoins ? 'bg-primary border-primary' : 'border-muted-foreground/40')} />
             </button>
             {useCoins && (
-              <div className="flex items-center gap-3 px-1">
-                <Input
-                  type="number"
-                  min={0}
-                  max={maxCoins}
-                  value={coinInputValue}
-                  onChange={e => setCoinInputValue(e.target.value)}
-                  placeholder={`Enter Coins (max ${maxCoins})`}
-                  className="flex-1 rounded-xl"
-                />
-                <button
-                  onClick={() => setCoinInputValue(String(maxCoins))}
-                  className="text-xs font-semibold text-primary hover:underline whitespace-nowrap"
-                >
-                  Use Max
-                </button>
+              <div className="space-y-3">
+                {coinSources.length === 0 ? (
+                  <p className="rounded-xl bg-muted p-3 text-xs text-muted-foreground">No eligible Coin sources are available for this outlet.</p>
+                ) : coinSources.map((source) => {
+                  const entered = Math.max(Number(sourceAmounts[source.key]) || 0, 0);
+                  const rate = rateForSource(source.restaurantId);
+                  const remaining = Math.max(source.available - entered, 0);
+                  return (
+                    <div key={source.key} className="space-y-2 rounded-xl border border-border bg-secondary/20 p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold">{source.name}</p>
+                          <p className="text-xs text-muted-foreground">{source.available} available · {rate === 1 ? '1 Coin = ₹1' : '2 Coins = ₹1'}</p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold text-primary">₹{(entered * rate).toFixed(2)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          aria-label={`Coins from ${source.name}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={source.available}
+                          value={sourceAmounts[source.key] ?? ''}
+                          onChange={(event) => setSourceAmounts((previous) => ({ ...previous, [source.key]: event.target.value.replace(/[^0-9]/g, '') }))}
+                          placeholder="0"
+                          className="h-10 flex-1 rounded-xl"
+                        />
+                        <Button type="button" variant="outline" size="sm" className="h-10 rounded-xl" onClick={() => setSourceAmounts((previous) => ({ ...previous, [source.key]: String(maxForSource(source)) }))}>Max</Button>
+                      </div>
+                      <div className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+                        <span>Remaining: {remaining} Coins</span>
+                        <span>{entered > 0 ? `Saving ₹${(entered * rate).toFixed(2)}` : 'Enter Coins to use'}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                {requestedCoins > 0 && <p className="px-1 text-xs font-medium text-primary">Using {requestedCoins} Coins · Total Coin Discount ₹{coinDiscount.toFixed(2)}</p>}
+                {coinQuoteError && <p role="alert" className="px-1 text-xs text-destructive">Could not verify this Coin selection. Please try again.</p>}
+                {coinQuote && !coinQuote.is_valid && <p role="alert" className="px-1 text-xs text-destructive">{coinQuote.message || 'Reduce Coins to stay within the eligible payable amount.'}</p>}
               </div>
-            )}
-            {useCoins && parsedCoinInput > 0 && (
-              <p className="text-xs text-primary font-medium px-1">
-                Saving ₹{coinDiscount.toFixed(2)} with {parsedCoinInput} Coins
-              </p>
             )}
           </section>
         )}
@@ -362,13 +403,13 @@ export default function Checkout() {
           </div>
           {coinDiscount > 0 && (
             <div className="flex justify-between text-primary">
-              <span className="text-muted-foreground">Coins Discount</span>
+              <span className="text-muted-foreground">Total Coin Discount</span>
               <span>-₹{coinDiscount.toFixed(2)}</span>
             </div>
           )}
           <Separator />
           <div className="flex justify-between font-bold text-lg">
-            <span>Total</span>
+            <span>Final Payable</span>
             <span className="text-primary">₹{grandTotal.toFixed(2)}</span>
           </div>
           {estimatedPoints > 0 && (

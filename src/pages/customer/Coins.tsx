@@ -1,12 +1,14 @@
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { useWallet, useCoinTransactions, type CoinTransaction } from '@/hooks/useWallet';
+import { useWallet, useCoinTransactions, useCoinLots } from '@/hooks/useWallet';
 import { CoinTransfer } from '@/components/customer/CoinTransfer';
 import { ChevronDown, Sparkles, ArrowDownLeft, ArrowUpRight, Send, Info, Gift, ShoppingBag, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useInView } from 'framer-motion';
+import { CoinOutletCard } from '@/components/customer/CoinOutletCard';
+import { buildCoinOutletCards } from '@/lib/coinWallet';
 
 function AnimatedCoinCount({ value }: { value: number }) {
   const motionVal = useMotionValue(0);
@@ -25,6 +27,8 @@ function AnimatedCoinCount({ value }: { value: number }) {
 export default function Coins() {
   const { data: wallet } = useWallet();
   const { data: transactions } = useCoinTransactions();
+  const { data: lots } = useCoinLots();
+  const outletCards = useMemo(() => buildCoinOutletCards(lots ?? [], transactions ?? []), [lots, transactions]);
 
   const totalEarned = transactions?.filter(t => t.type === 'earn').reduce((s, t) => s + t.coins, 0) || 0;
   const totalRedeemed = transactions?.filter(t => t.type === 'redeem').reduce((s, t) => s + t.coins, 0) || 0;
@@ -113,7 +117,7 @@ export default function Coins() {
               { icon: ShoppingBag, color: 'text-accent', bg: 'bg-accent/10', title: 'Earn 3% on food · 1% on grocery', desc: 'Coins are credited automatically when your order is completed.' },
               { icon: Gift, color: 'text-primary', bg: 'bg-primary/10', title: 'Use at the issuing outlet', desc: '1 Coin = ₹1 at the outlet that issued it. Maximum 50% of the order value.' },
               { icon: Sparkles, color: 'text-coin', bg: 'bg-coin/10', title: 'Use at other participating outlets', desc: '2 Coins = ₹1 when the outlet accepts Coins from other merchants.' },
-              { icon: Users, color: 'text-social', bg: 'bg-social/10', title: 'Share with friends', desc: 'Send Coins to any friend using their @username. Minimum 10 Coins per transfer.' },
+              { icon: Users, color: 'text-social', bg: 'bg-social/10', title: 'Share with friends', desc: 'Send Coins to any friend using their @username. Minimum 10 Coins per transfer; account and order checks apply.' },
             ].map((item, i) => (
               <motion.div
                 key={item.title}
@@ -145,57 +149,26 @@ export default function Coins() {
           <ul className="text-xs text-muted-foreground space-y-1.5 pt-3">
             <li>• Coins are for in-app use only — they cannot be withdrawn as cash.</li>
             <li>• Minimum 10 Coins per transfer to friends.</li>
-            <li>• Max 10 transfers per hour to prevent misuse.</li>
+            <li>• Maximum 100 Coins per transfer, 200 per day and 1,000 per month.</li>
+            <li>• A profile phone number, a 3-day-old account and one completed order are required.</li>
             <li>• Coins never expire and keep their issuing outlet.</li>
             <li>• Munchii reserves the right to modify the rewards program.</li>
           </ul>
           </CollapsibleContent>
         </Collapsible>
 
-        <section className="gradient-surface rounded-[1.7rem] border border-border p-4 space-y-3 shadow-soft">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="font-display font-bold text-sm">Coins History</h3>
-            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.14em]">Live wallet activity</span>
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <h3 className="font-display font-bold text-sm">Coins by outlet</h3>
+            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-[0.14em]">Source wallet</span>
           </div>
-          {(!transactions || transactions.length === 0) ? (
-            <div className="text-center py-8">
-              <motion.div
-                className="text-4xl mb-3"
-                animate={{ y: [0, -5, 0] }}
-                transition={{ duration: 2, repeat: Infinity }}
-              >
-                🪙
-              </motion.div>
-              <p className="text-sm text-muted-foreground">No transactions yet. Order food to earn Coins!</p>
+          {outletCards.length === 0 ? (
+            <div className="gradient-surface rounded-[1.7rem] border border-border p-8 text-center shadow-soft">
+              <p className="text-sm text-muted-foreground">No outlet Coins yet. Complete an order to start your wallet.</p>
             </div>
           ) : (
-            <div className="space-y-2">
-              {transactions.map((tx: CoinTransaction, i) => {
-                const credit = tx.direction ? tx.direction === 'credit' : tx.type === 'earn';
-                const label = tx.type === 'earn' ? 'Earned' : tx.type === 'redeem' ? 'Redeemed' : tx.type === 'transfer' ? (credit ? 'Received' : 'Shared') : 'Reversed';
-                return (
-                  <motion.div
-                    key={tx.id}
-                    className="flex items-center justify-between py-3 px-3 rounded-2xl bg-card/80 border border-border/70 transition-colors"
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.03 }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={cn('w-10 h-10 rounded-2xl flex items-center justify-center', credit ? 'bg-accent/10' : tx.type === 'transfer' ? 'bg-social/10' : 'bg-destructive/10')}>
-                        {tx.type === 'transfer' ? <Send className="w-4 h-4 text-social" /> : credit ? <ArrowDownLeft className="w-4 h-4 text-accent" /> : <ArrowUpRight className="w-4 h-4 text-destructive" />}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold">{label}</p>
-                        <p className="text-[11px] text-muted-foreground">{new Date(tx.created_at).toLocaleDateString()}</p>
-                      </div>
-                    </div>
-                    <motion.span className={cn('text-sm font-bold', credit ? 'text-accent' : 'text-destructive')} initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-                      {credit ? '+' : '-'}{tx.coins} Coins
-                    </motion.span>
-                  </motion.div>
-                );
-              })}
+            <div className="space-y-3">
+              {outletCards.map((card) => <CoinOutletCard key={card.key} card={card} />)}
             </div>
           )}
         </section>

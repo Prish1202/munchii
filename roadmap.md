@@ -33,3 +33,4 @@
 - [x] Add Merchant Coin Studio and Munchii-only controls for Coin rules, cross-outlet participation and the unset grocery funding split.
 - [x] Verify Coin calculations and duplicate-protection paths with 38 tests, mobile merchant/customer checks and deployed server functions.
 - [ ] Verify real signed-in Coin redemption, order completion and payment behavior — external user-managed sign-in access is unavailable; simulated checks passed.
+- [x] Build per-outlet Coin wallet cards, eligible transfers and multi-source checkout; monthly transfer limit set to 1,000 Coins; 40 tests and simulated mobile browser checks passed.
