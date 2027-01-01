@@ -48,13 +48,13 @@ export type Database = {
         }
         Relationships: []
       }
-      coin_transactions: {
+      coin_lot_consumptions: {
         Row: {
           coins: number
           created_at: string
           id: string
-          order_id: string | null
-          type: Database["public"]["Enums"]["coin_type"]
+          lot_id: string
+          transaction_id: string
           user_id: string
         }
         ComputedFields: never
@@ -62,17 +62,183 @@ export type Database = {
           coins: number
           created_at?: string
           id?: string
-          order_id?: string | null
-          type: Database["public"]["Enums"]["coin_type"]
+          lot_id: string
+          transaction_id: string
           user_id: string
         }
         Update: {
           coins?: number
           created_at?: string
           id?: string
+          lot_id?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_lot_consumptions_lot_id_fkey"
+            columns: ["lot_id"]
+            isOneToOne: false
+            referencedRelation: "coin_lots"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_lot_consumptions_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_lots: {
+        Row: {
+          created_at: string
+          id: string
+          is_legacy: boolean
+          origin_transaction_id: string | null
+          original_coins: number
+          owner_id: string
+          remaining_coins: number
+          restaurant_id: string | null
+          source_transaction_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_legacy?: boolean
+          origin_transaction_id?: string | null
+          original_coins: number
+          owner_id: string
+          remaining_coins: number
+          restaurant_id?: string | null
+          source_transaction_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_legacy?: boolean
+          origin_transaction_id?: string | null
+          original_coins?: number
+          owner_id?: string
+          remaining_coins?: number
+          restaurant_id?: string | null
+          source_transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coin_lots_origin_transaction_id_fkey"
+            columns: ["origin_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_lots_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_lots_source_transaction_id_fkey"
+            columns: ["source_transaction_id"]
+            isOneToOne: true
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coin_program_settings: {
+        Row: {
+          created_at: string
+          cross_outlet_coin_value: number
+          food_reward_rate: number
+          grocery_merchant_funding_percent: number | null
+          grocery_reward_rate: number
+          id: boolean
+          redemption_cap_percent: number
+          same_outlet_coin_value: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cross_outlet_coin_value?: number
+          food_reward_rate?: number
+          grocery_merchant_funding_percent?: number | null
+          grocery_reward_rate?: number
+          id?: boolean
+          redemption_cap_percent?: number
+          same_outlet_coin_value?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          cross_outlet_coin_value?: number
+          food_reward_rate?: number
+          grocery_merchant_funding_percent?: number | null
+          grocery_reward_rate?: number
+          id?: boolean
+          redemption_cap_percent?: number
+          same_outlet_coin_value?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      coin_transactions: {
+        Row: {
+          coins: number
+          created_at: string
+          direction: string
+          funding_source: string | null
+          id: string
+          idempotency_key: string | null
+          metadata: NonNullable<Json>
+          order_id: string | null
+          related_transaction_id: string | null
+          restaurant_id: string | null
+          transfer_id: string | null
+          type: Database["public"]["Enums"]["coin_type"]
+          user_id: string
+          value_amount: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          created_at?: string
+          direction?: string
+          funding_source?: string | null
+          id?: string
+          idempotency_key?: string | null
+          metadata?: NonNullable<Json>
           order_id?: string | null
+          related_transaction_id?: string | null
+          restaurant_id?: string | null
+          transfer_id?: string | null
+          type: Database["public"]["Enums"]["coin_type"]
+          user_id: string
+          value_amount?: number | null
+        }
+        Update: {
+          coins?: number
+          created_at?: string
+          direction?: string
+          funding_source?: string | null
+          id?: string
+          idempotency_key?: string | null
+          metadata?: NonNullable<Json>
+          order_id?: string | null
+          related_transaction_id?: string | null
+          restaurant_id?: string | null
+          transfer_id?: string | null
           type?: Database["public"]["Enums"]["coin_type"]
           user_id?: string
+          value_amount?: number | null
         }
         Relationships: [
           {
@@ -80,6 +246,20 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_transactions_related_transaction_id_fkey"
+            columns: ["related_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "coin_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "coin_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },
         ]
@@ -852,9 +1032,14 @@ export type Database = {
           area: string | null
           city: string | null
           closing_hours: string | null
+          coin_color: string
+          coin_icon: string
+          coin_name: string
+          coin_use_logo: boolean
           commission_enabled: boolean
           contact_phone: string | null
           created_at: string
+          cross_outlet_coins_enabled: boolean
           id: string
           is_active: boolean
           latitude: number | null
@@ -884,9 +1069,14 @@ export type Database = {
           area?: string | null
           city?: string | null
           closing_hours?: string | null
+          coin_color?: string
+          coin_icon?: string
+          coin_name?: string
+          coin_use_logo?: boolean
           commission_enabled?: boolean
           contact_phone?: string | null
           created_at?: string
+          cross_outlet_coins_enabled?: boolean
           id?: string
           is_active?: boolean
           latitude?: number | null
@@ -915,9 +1105,14 @@ export type Database = {
           area?: string | null
           city?: string | null
           closing_hours?: string | null
+          coin_color?: string
+          coin_icon?: string
+          coin_name?: string
+          coin_use_logo?: boolean
           commission_enabled?: boolean
           contact_phone?: string | null
           created_at?: string
+          cross_outlet_coins_enabled?: boolean
           id?: string
           is_active?: boolean
           latitude?: number | null
@@ -1268,7 +1463,13 @@ export type Database = {
     }
     Enums: {
       app_role: "customer" | "restaurant" | "admin" | "staff"
-      coin_type: "earn" | "redeem" | "transfer"
+      coin_type:
+        | "earn"
+        | "redeem"
+        | "transfer"
+        | "reversal"
+        | "funding"
+        | "settlement"
       fulfillment_type:
         | "READY_TO_PICK"
         | "PICK_AND_PACK"
@@ -1413,7 +1614,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["customer", "restaurant", "admin", "staff"],
-      coin_type: ["earn", "redeem", "transfer"],
+      coin_type: [
+        "earn",
+        "redeem",
+        "transfer",
+        "reversal",
+        "funding",
+        "settlement",
+      ],
       fulfillment_type: [
         "READY_TO_PICK",
         "PICK_AND_PACK",
