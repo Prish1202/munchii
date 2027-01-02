@@ -36,3 +36,5 @@
 - [x] Build per-outlet Coin wallet cards, eligible transfers and multi-source checkout; monthly transfer limit set to 1,000 Coins; 40 tests and simulated mobile browser checks passed.
 - [x] Add Google customer authentication on web and native Android, with the shared username gate before the customer dashboard.
 - [ ] Verify Google sign-in with the live Supabase provider settings and a signed Android build; web UI and simulated native checks are covered locally.
+
+- [ ] Verify selected security fixes for offline search, reward-tier changes and forward-only order progress; keep intentional staff sign-in exclusions and external leaked-password setting separate.
