@@ -37,4 +37,5 @@
 - [x] Add Google customer authentication on web and native Android, with the shared username gate before the customer dashboard.
 - [ ] Verify Google sign-in with the live Supabase provider settings and a signed Android build; web UI and simulated native checks are covered locally.
 
-- [ ] Verify selected security fixes for offline search, reward-tier changes and forward-only order progress; keep intentional staff sign-in exclusions and external leaked-password setting separate.
+- [x] Fix and regression-test the selected offline-search, merchant reward-tier and order-progress security gaps; 42 app tests and isolated database regressions pass. Retain intentional staff account/reset and identifier behavior; exclude pickup guess-limit warning.
+- [ ] Enable leaked-password protection in external Supabase Authentication settings — requires the project owner; the selected finding remains active.
