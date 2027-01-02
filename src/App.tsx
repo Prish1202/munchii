@@ -1,4 +1,9 @@
+import { useEffect, useState } from "react";
+import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
+import { AppUpdate, FlexibleUpdateInstallStatus } from "@capawesome/capacitor-app-update";
 import { Toaster } from "@/components/ui/toaster";
+import { Button } from "@/components/ui/button";
+import { getAppUpdateAction } from "@/lib/appUpdate";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient } from "@tanstack/react-query";
@@ -102,6 +107,53 @@ const persister = createSyncStoragePersister({
 });
 
 const App = () => {
+  const [updateReadyToInstall, setUpdateReadyToInstall] = useState(false);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+
+    let mounted = true;
+    let listener: PluginListenerHandle | undefined;
+
+    const checkForAppUpdate = async () => {
+      try {
+        listener = await AppUpdate.addListener('onFlexibleUpdateStateChange', ({ installStatus }) => {
+          if (mounted && installStatus === FlexibleUpdateInstallStatus.DOWNLOADED) {
+            setUpdateReadyToInstall(true);
+          }
+        });
+
+        const result = await AppUpdate.getAppUpdateInfo();
+        if (!mounted) return;
+
+        const action = getAppUpdateAction(result);
+        if (action === 'restart') {
+          setUpdateReadyToInstall(true);
+        } else if (action === 'immediate') {
+          await AppUpdate.performImmediateUpdate();
+        } else if (action === 'flexible') {
+          await AppUpdate.startFlexibleUpdate();
+        }
+      } catch {
+        // Sideloaded and USB-debug builds are not installed by the Play Store.
+      }
+    };
+
+    void checkForAppUpdate();
+    return () => {
+      mounted = false;
+      if (listener) void listener.remove();
+    };
+  }, []);
+
+  const completeFlexibleUpdate = async () => {
+    try {
+      await AppUpdate.completeFlexibleUpdate();
+    } catch {
+      // Keep the restart banner visible so the customer can try again.
+    }
+  };
+
   return (
   <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
   <PersistQueryClientProvider
@@ -218,6 +270,21 @@ const App = () => {
       </AuthProvider>
     </TooltipProvider>
   </PersistQueryClientProvider>
+    {updateReadyToInstall && (
+      <div
+        className="fixed inset-x-4 bottom-20 z-[100] mx-auto flex max-w-md flex-col gap-3 rounded-2xl border border-border bg-background p-4 shadow-lg sm:flex-row sm:items-center"
+        role="region"
+        aria-label="App update ready"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">Update ready</p>
+          <p className="text-xs text-muted-foreground">Restart Munchii to finish installing the latest version.</p>
+        </div>
+        <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={() => void completeFlexibleUpdate()}>
+          Restart to Update
+        </Button>
+      </div>
+    )}
   </ThemeProvider>
   );
 };
