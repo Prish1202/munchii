@@ -86,7 +86,7 @@ export function UsernameSetup({ children }: UsernameSetupProps) {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-primary text-primary-foreground shadow-lg">
             <Sparkles className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-display font-bold">Choose your username</h1>
+          <h1 className="text-2xl font-display font-bold">Set Your Username</h1>
           <p className="text-sm text-muted-foreground">
             Your unique identity on Munchii. Friends use it to find you and send you Coins.
           </p>

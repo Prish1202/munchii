@@ -155,6 +155,7 @@ const App = () => {
               <Route path="/contact" element={<ContactUs />} />
 
               {/* Customer Routes */}
+              <Route path="/customer/setup-username" element={<ProtectedRoute allowedRoles={['customer']}><UsernameSetup><Navigate to="/customer" replace /></UsernameSetup></ProtectedRoute>} />
               <Route path="/customer" element={<ProtectedRoute allowedRoles={['customer']}><UsernameSetup><CustomerDashboard /></UsernameSetup></ProtectedRoute>} />
               <Route path="/customer/browse" element={<ProtectedRoute allowedRoles={['customer']}><RestaurantList /></ProtectedRoute>} />
               <Route path="/customer/restaurant/:id" element={<ProtectedRoute allowedRoles={['customer']}><RestaurantMenu /></ProtectedRoute>} />

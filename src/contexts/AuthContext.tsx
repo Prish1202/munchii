@@ -6,9 +6,11 @@ import { useNavigate } from 'react-router-dom';
 import { PUBLIC_BASE_URL } from '@/lib/appLinks';
 import { recordLoginForRating } from '@/components/RatingPrompt';
 import { clearNativePushToken, refreshNativePushToken } from '@/lib/nativePush';
+import { signInWithGoogle as startGoogleSignIn, type GoogleSignInResult } from '@/lib/googleAuth';
 
 interface AuthContextType extends AuthState {
   login: (identifier: string, password: string) => Promise<{ error: string | null }>;
+  loginWithGoogle: () => Promise<GoogleSignInResult>;
   signup: (email: string, password: string, name: string, role: UserRole, phone?: string, city?: string, state?: string, area?: string, extra?: Record<string, unknown>) => Promise<{ error: string | null }>;
   logout: () => Promise<void>;
 }
@@ -49,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         id: userId,
         email,
         name: profile?.name || email.split('@')[0],
+        username: profile?.username || null,
         role: roleData.role as UserRole,
         phone: contact?.phone || null,
       };
@@ -142,6 +145,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
 
+  const loginWithGoogle = async (): Promise<GoogleSignInResult> => {
+    const outcome = await startGoogleSignIn();
+    if (!outcome.error && !outcome.cancelled && outcome.needsUsername !== null) {
+      recordLoginForRating();
+      refreshNativePushToken();
+    }
+    return outcome;
+  };
+
   const signup = async (
     email: string,
     password: string,
@@ -176,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ ...state, login, signup, logout }}>
+    <AuthContext.Provider value={{ ...state, login, loginWithGoogle, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );

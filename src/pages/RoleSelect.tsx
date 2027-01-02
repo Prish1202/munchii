@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { UtensilsCrossed, Store, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROLE_LANDING } from '@/types/auth';
+import { getAuthLandingPath } from '@/lib/authRouting';
 import { Card } from '@/components/ui/card';
 import logoAsset from '@/assets/munchii-blue-logo.png.asset.json';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
@@ -14,7 +14,7 @@ export default function RoleSelect() {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated && user) {
-      navigate(ROLE_LANDING[user.role], { replace: true });
+      navigate(getAuthLandingPath(user.role, user.username), { replace: true });
     }
   }, [isLoading, isAuthenticated, user, navigate]);
 

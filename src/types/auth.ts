@@ -14,6 +14,7 @@ export interface UserWithRole {
   id: string;
   email: string;
   name: string;
+  username: string | null;
   role: UserRole;
   phone: string | null;
 }

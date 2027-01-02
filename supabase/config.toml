@@ -32,3 +32,5 @@ verify_jwt = false
 
 [functions.manage-staff]
 verify_jwt = false
+[functions.google-auth-config]
+verify_jwt = false

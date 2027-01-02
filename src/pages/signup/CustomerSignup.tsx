@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROLE_LANDING } from '@/types/auth';
+import { getAuthLandingPath } from '@/lib/authRouting';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +10,7 @@ import { Eye, EyeOff, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import logoAsset from '@/assets/munchii-blue-logo.png.asset.json';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function CustomerSignup() {
   const [email, setEmail] = useState('');
@@ -26,7 +27,7 @@ export default function CustomerSignup() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(ROLE_LANDING[user.role], { replace: true });
+      navigate(getAuthLandingPath(user.role, user.username), { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -114,6 +115,12 @@ export default function CustomerSignup() {
                 {isLoading ? 'Creating account...' : 'Create Account'}
               </Button>
             </form>
+
+            <div className="relative my-4 text-center text-xs text-muted-foreground" aria-hidden="true">
+              <span className="bg-card px-3">or</span>
+              <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border" />
+            </div>
+            <GoogleSignInButton />
 
             <div className="text-center text-sm text-muted-foreground pt-4">
               Already have an account?{' '}

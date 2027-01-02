@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { UserRole, ROLE_LABELS, ROLE_LANDING, SIGNUP_ROLES } from '@/types/auth';
+import { UserRole, ROLE_LABELS, SIGNUP_ROLES } from '@/types/auth';
+import { getAuthLandingPath } from '@/lib/authRouting';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,7 +42,7 @@ export default function SignupPage() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(ROLE_LANDING[user.role], { replace: true });
+      navigate(getAuthLandingPath(user.role, user.username), { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 

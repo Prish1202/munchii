@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROLE_LANDING } from '@/types/auth';
+import { getAuthLandingPath } from '@/lib/authRouting';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,7 @@ import logoAsset from '@/assets/munchii-blue-logo.png.asset.json';
 import { FullScreenLoader } from '@/components/FullScreenLoader';
 import { supabase } from '@/integrations/supabase/client';
 import { staffEmail } from '@/lib/staff';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -30,7 +31,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      navigate(ROLE_LANDING[user.role], { replace: true });
+      navigate(getAuthLandingPath(user.role, user.username), { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -180,6 +181,16 @@ export default function LoginPage() {
                 {isLoading ? 'Logging in...' : 'Login'}
               </Button>
             </form>
+
+            {from !== 'restaurant' && (
+              <>
+                <div className="relative py-1 text-center text-xs text-muted-foreground" aria-hidden="true">
+                  <span className="bg-card px-3">or</span>
+                  <div className="absolute inset-x-0 top-1/2 -z-10 border-t border-border" />
+                </div>
+                <GoogleSignInButton />
+              </>
+            )}
 
             <div className="text-center text-sm text-muted-foreground pt-2 space-y-1">
               <p>Don't have an account?</p>
